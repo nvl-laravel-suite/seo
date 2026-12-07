@@ -123,8 +123,15 @@ is neutral. Metadata omission preserves existing metadata; explicit null clears 
 The optional revision precondition uses zero for creation/resurrection.
 
 An update by model or ID authorizes both current stored identity and proposed
-normalized source/scope/locale. The service flattens active chains, detects loops
-including neutral/localized fallback, and serializes writes through graph locks.
+normalized source/scope/locale. The service detects loops including
+neutral/localized fallback and serializes writes through graph locks.
+Flattening rewrites only the redirect being saved: at save time a bare internal
+path target becomes the active chain's first absolute, query or fragment target,
+or else its final path; a target that already has one of those keeps its spelling.
+Other stored redirects are never re-flattened. After `/older → /old` and then `/old → /new`, `/older` still
+resolves to `/old` (two hops); a redirect flattened through a hop keeps its
+target when that hop is later retargeted, deactivated or expires. Re-save an
+inbound redirect with its intended target to flatten it again.
 `find` returns the exact management model including revision without recording hits.
 `resolve` returns `id`, `source`, `target`, `statusCode` or null and may record hits.
 Hit recording is synchronous and enabled by default through `nvl-seo.redirects.record_hits`. Disable it for high-volume/read-only resolution when the host owns external analytics; every successful recorded hit writes to the redirect row.
@@ -136,12 +143,18 @@ public owner/site admission.
 
 `SitemapGenerator::generate($scope)` returns XML; `generateChunk($chunk, $scope)`
 returns a bounded URL set and `chunkCount($scope)` reports available chunks.
-`RobotsGenerator::generate()` returns text. Paths in `nvl-seo.routes` describe
-artifact locations; they do not install host controllers/routes. Provide delivery
-endpoints and cache/content-type policy in the application.
+`RobotsGenerator::generate()` returns text. `nvl-seo.routes.sitemap_path` and
+`sitemap_chunk_path` (default `sitemap.xml`, `sitemap-{chunk}.xml`) name where the
+host serves artifacts; they do not install host controllers/routes. They build
+index links, the robots `Sitemap:` line and, with `sitemap.enforce_path_scope`,
+the directory entries must sit under. Serve robots.txt at the site root. Provide
+delivery endpoints, scope allowlists and cache/content-type policy in the application.
 
 Sitemap sources stream `SitemapEntry` values with eligible absolute URLs. Retain
 publication, owner, locale, same-origin/path-scope and active SEO exclusions.
+The built-in source adds `<lastmod>` from the later profile/translation change
+and omits locales whose `robots` override has `noindex`/`none` and profiles whose
+owner model was deleted or soft deleted.
 Use the configured artifact store and commit-aware scoped cache invalidation;
 external canonical profiles may be excluded from the built-in site sitemap.
 

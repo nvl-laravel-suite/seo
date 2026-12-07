@@ -42,6 +42,12 @@ Choose one migration owner and review configuration before migrating populated t
 
 Shared [service contracts, model extensions and composition](https://github.com/nvl-laravel-suite/laravel-suite/blob/main/docs/consumer-api.md) apply alongside the package-specific rules above.
 
+## Sitemaps
+
+`nvl-seo.routes.sitemap_path` and `sitemap_chunk_path` name where the host serves the artifacts and default to `sitemap.xml` and `sitemap-{chunk}.xml` at the site root. They build sitemap index links and the robots.txt `Sitemap:` line. With `nvl-seo.sitemap.enforce_path_scope`, a sitemap only lists URLs under its own directory, so a nested sitemap path excludes the rest of the site. Serve robots.txt at the site root and keep any public scope allowlist in the host endpoint.
+
+The built-in source lists active, indexable, sitemap-included profiles per locale, with `<lastmod>` set to the later of the profile and translation change times. It omits locales whose `robots` override contains `noindex` or `none`, profiles whose owner model was deleted or soft deleted, and URLs outside the sitemap origin or path scope.
+
 ## Adopt legacy SEO tables
 
 Migrate an empty native SEO target scope and keep the legacy `seo` / `seo_i18n` source quiescent. `SeoSchemaAdopter::plan($actor, $source)` accepts `connection`, `scope`, and `owner_aliases`, a map from legacy morph types to registered SEO owner aliases. It checks schema, canonical owners, normalized route conflicts and existing staged rows. The adopter preserves profile and translation UUIDs and timestamps, maps `seo_id` to the native parent, and carries `additional_data` into translation metadata.

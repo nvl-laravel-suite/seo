@@ -15,7 +15,6 @@ use Nvl\Seo\Contracts\SitemapArtifactStore;
 use Nvl\Seo\Definitions\Tables\SeoTables;
 use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\HttpUrl;
-use Nvl\Seo\Support\SeoScope;
 use Throwable;
 
 /**
@@ -435,10 +434,7 @@ final readonly class SeoDoctor
 
             return [
                 'key' => 'configuration.owners',
-                'severity' => $missing === []
-                    || ! (bool) config('nvl-seo.management.enabled', false)
-                    ? 'warning'
-                    : 'error',
+                'severity' => 'warning',
                 'passed' => $missing === [],
                 'message' => $missing === []
                     ? count($owners).' unique management owner aliases are registered.'
@@ -507,13 +503,6 @@ final readonly class SeoDoctor
         $artifactDirectory = config('nvl-seo.sitemap.directory');
         $artifactDisk = config('nvl-seo.sitemap.disk');
         $needsLock = is_int($cacheSeconds) && $cacheSeconds > 0;
-        $publicScopesAreValid = true;
-
-        try {
-            SeoScope::publicSitemapScopes();
-        } catch (Throwable) {
-            $publicScopesAreValid = false;
-        }
 
         $healthy = is_int($maximumUrls)
             && $maximumUrls > 0
@@ -527,8 +516,7 @@ final readonly class SeoDoctor
             && preg_match('#^[A-Za-z0-9][A-Za-z0-9/_-]*$#', $artifactDirectory) === 1
             && ! str_contains($artifactDirectory, '..')
             && ($artifactDisk === null || (is_string($artifactDisk) && $artifactDisk !== ''))
-            && (! $needsLock || $this->cache->getStore() instanceof LockProvider)
-            && $publicScopesAreValid;
+            && (! $needsLock || $this->cache->getStore() instanceof LockProvider);
 
         return [
             'key' => 'configuration.sitemap',

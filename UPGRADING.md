@@ -10,6 +10,8 @@ Adoption runs through nvl:adopt with reviewed, checkpointed batches and an expli
 
 ## Unreleased
 
+`nvl-seo.routes.sitemap_path` and `sitemap_chunk_path` now default to `sitemap.xml` and `sitemap-{chunk}.xml`, so the robots.txt `Sitemap:` line and index links point at the site root. Serve the sitemap there, or set both paths to the location your routes use. A published config keeps its old `nvl/seo/...` values until you change them; with `sitemap.enforce_path_scope` enabled such a nested path lists only URLs below it. Remove the unused `routes.robots_path` and `routes.sitemap_scopes` keys from a published config, serve robots.txt at the site root and keep any public scope allowlist in your sitemap endpoint.
+
 Redirect `expires_at` is now written and compared as a UTC instant with an explicit `+00:00` offset and read back as a UTC `CarbonImmutable`. Earlier releases wrote the application-timezone wall clock without an offset, which repeats inside a daylight-saving overlap, so an expired redirect became active again for that hour. Convert existing rows once, during a redirect write freeze, before serving the new release:
 
 - PostgreSQL (`timestamptz`): rows are already correct when the database session timezone equalled `app.timezone`. Otherwise run `UPDATE nvl_seo_redirects SET expires_at = (expires_at AT TIME ZONE '<session timezone>') AT TIME ZONE '<app.timezone>' WHERE expires_at IS NOT NULL;`.

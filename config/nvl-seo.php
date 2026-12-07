@@ -40,11 +40,14 @@ return [
 
     'image_resolver' => DirectSeoImageResolver::class,
 
+    /*
+    | Public paths where the host serves the generated sitemap artifacts. The
+    | package registers no routes; these paths build sitemap index links, the
+    | robots.txt Sitemap line and the sitemap path scope.
+    */
     'routes' => [
-        'sitemap_path' => 'nvl/seo/sitemap.xml',
-        'sitemap_chunk_path' => 'nvl/seo/sitemap-{chunk}.xml',
-        'sitemap_scopes' => [],
-        'robots_path' => 'nvl/seo/robots.txt',
+        'sitemap_path' => 'sitemap.xml',
+        'sitemap_chunk_path' => 'sitemap-{chunk}.xml',
     ],
 
     'authorization' => [

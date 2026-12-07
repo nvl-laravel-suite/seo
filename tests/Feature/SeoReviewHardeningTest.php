@@ -9,20 +9,25 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Nvl\Seo\Contracts\SeoAuthorization;
+use Nvl\Seo\Contracts\SitemapSource;
 use Nvl\Seo\Exceptions\InvalidSeoMutationException;
 use Nvl\Seo\Models\SeoProfile;
 use Nvl\Seo\Models\SeoRedirect;
 use Nvl\Seo\Ownership\SeoOwnership;
+use Nvl\Seo\Services\RobotsGenerator;
 use Nvl\Seo\Services\SeoOwnerRegistry;
 use Nvl\Seo\Services\SeoProfiles;
 use Nvl\Seo\Services\SeoReader;
 use Nvl\Seo\Services\SeoRedirects;
 use Nvl\Seo\Services\SeoRouteResolver;
+use Nvl\Seo\Services\SitemapGenerator;
+use Nvl\Seo\Services\SitemapRegistry;
 use Nvl\Seo\Support\SeoAuthorizationContext;
 use Nvl\Seo\Tests\Fixtures\CountingSeoOwner;
 use Nvl\Seo\Tests\Fixtures\TestIncrementsSeoOwner;
 use Nvl\Seo\Tests\Fixtures\TestIntegerSeoOwner;
 use Nvl\Seo\Tests\Fixtures\TestSeoOwner;
+use Nvl\Seo\ValueObjects\SitemapEntry;
 use Nvl\Seo\ValueObjects\StructuredDataNode;
 use Nvl\Support\Enums\PublicActor;
 use Nvl\Support\Enums\SystemActor;
@@ -213,4 +218,102 @@ it('rejects redirect and route paths that are not valid UTF-8 instead of failing
         ->and(fn () => app(SeoProfiles::class)->sync(SystemActor::Background, $owner, ['translations' => ['en' => ['path' => "/page\xFF"]]]))->toThrow(InvalidSeoMutationException::class)
         ->and(app(SeoRedirects::class)->resolve(PublicActor::Anonymous, "/old\xFF"))->toBeNull()
         ->and(SeoRedirect::query()->count())->toBe(0);
+});
+
+it('lists ordinary site paths and root artifact links with the shipped sitemap defaults', function (): void {
+    $shipped = require __DIR__.'/../../config/nvl-seo.php';
+    config()->set([
+        'nvl-seo.routes' => $shipped['routes'],
+        'nvl-seo.sitemap' => [...$shipped['sitemap'], 'cache_seconds' => 0, 'max_urls' => 1],
+    ]);
+    app(SitemapRegistry::class)->register(new class implements SitemapSource
+    {
+        public function entries(string $scope): iterable
+        {
+            yield new SitemapEntry('https://example.test/about');
+        }
+    }, 'test.host-pages');
+    app(SeoProfiles::class)->sync(SystemActor::Background, TestSeoOwner::query()->create(['name' => 'Product']), [
+        'translations' => ['en' => ['path' => '/products/red-dress']],
+    ]);
+    $sitemaps = app(SitemapGenerator::class);
+
+    expect($sitemaps->generate())->toContain(
+        '<loc>https://example.test/sitemap-1.xml</loc>',
+        '<loc>https://example.test/sitemap-2.xml</loc>',
+    )
+        ->and($sitemaps->generateChunk(1).$sitemaps->generateChunk(2))->toContain(
+            '<loc>https://example.test/about</loc>',
+            '<loc>https://example.test/products/red-dress</loc>',
+        )
+        ->and(app(RobotsGenerator::class)->generate())->toContain('Sitemap: https://example.test/sitemap.xml');
+});
+
+it('builds a multi-chunk index for any scope without a package route allowlist', function (): void {
+    config()->set('nvl-seo.sitemap.max_urls', 1);
+    app(SeoProfiles::class)->sync(SystemActor::Background, TestSeoOwner::query()->create(['name' => 'Wholesale']), [
+        'translations' => [
+            'en' => ['path' => '/wholesale/product'],
+            'bg' => ['path' => '/wholesale/bg/product'],
+        ],
+    ], 'wholesale');
+
+    expect(app(SitemapGenerator::class)->generate('wholesale'))
+        ->toContain('<sitemapindex', 'sitemap-2.xml?scope=wholesale');
+});
+
+it('omits a locale whose robots override renders noindex from the sitemap', function (string $robots): void {
+    $owner = TestSeoOwner::query()->create(['name' => 'Localized product']);
+    app(SeoProfiles::class)->sync(SystemActor::Background, $owner, [
+        'translations' => [
+            'en' => ['path' => '/products/indexed', 'robots' => 'index, nofollow'],
+            'bg' => ['path' => '/bg/products/hidden', 'robots' => $robots],
+        ],
+    ]);
+    $xml = app(SitemapGenerator::class)->generate();
+
+    expect(app(SeoReader::class)->resolve(SystemActor::Background, $owner, 'bg')['robots'])->toBe($robots)
+        ->and($xml)->toContain('<loc>https://example.test/products/indexed</loc>')
+        ->and($xml)->not->toContain('<loc>https://example.test/bg/products/hidden</loc>');
+})->with(['noindex', 'NoIndex, follow', 'none']);
+
+it('reports the latest profile or translation change as sitemap lastmod', function (): void {
+    $owner = TestSeoOwner::query()->create(['name' => 'Dated product']);
+    $profiles = app(SeoProfiles::class);
+    $this->travelTo(CarbonImmutable::parse('2026-03-01T10:00:00Z'));
+    $profile = $profiles->sync(SystemActor::Background, $owner, [
+        'translations' => [
+            'en' => ['path' => '/products/dated'],
+            'bg' => ['path' => '/bg/products/dated'],
+        ],
+    ]);
+    $created = app(SitemapGenerator::class)->generate();
+    $this->travelTo(CarbonImmutable::parse('2026-03-05T12:30:00Z'));
+    $profiles->sync(SystemActor::Background, $owner, [
+        'expected_revision' => $profile->revision,
+        'translations' => ['bg' => ['title' => 'Обновено']],
+    ]);
+
+    expect(substr_count($created, '<lastmod>2026-03-01T10:00:00+00:00</lastmod>'))->toBe(2)
+        ->and(app(SitemapGenerator::class)->generate())->toContain(
+            '<loc>https://example.test/bg/products/dated</loc><lastmod>2026-03-05T12:30:00+00:00</lastmod>',
+        );
+});
+
+it('omits profiles whose owner was deleted or soft deleted from the sitemap', function (): void {
+    $profiles = app(SeoProfiles::class);
+    $kept = TestSeoOwner::query()->create(['name' => 'Kept']);
+    $trashed = TestSeoOwner::query()->create(['name' => 'Trashed']);
+    $removed = TestIntegerSeoOwner::query()->create(['name' => 'Removed']);
+    $profiles->sync(SystemActor::Background, $kept, ['translations' => ['en' => ['path' => '/kept']]]);
+    $profiles->sync(SystemActor::Background, $trashed, ['translations' => ['en' => ['path' => '/trashed']]]);
+    $profiles->sync(SystemActor::Background, $removed, ['translations' => ['en' => ['path' => '/removed']]]);
+    $trashed->delete();
+    $removed->delete();
+    $xml = app(SitemapGenerator::class)->generate();
+
+    expect(SeoProfile::query()->count())->toBe(3)
+        ->and($xml)->toContain('<loc>https://example.test/kept</loc>')
+        ->and($xml)->not->toContain('https://example.test/trashed')
+        ->and($xml)->not->toContain('https://example.test/removed');
 });

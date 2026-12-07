@@ -297,13 +297,6 @@ final readonly class SitemapGenerator
      */
     private function buildIndex(string $scope, int $chunks): string
     {
-        if ((bool) config('nvl-seo.routes.enabled', false)
-            && ! in_array($scope, SeoScope::publicSitemapScopes(), true)) {
-            throw new LogicException(
-                "Sitemap scope [{$scope}] must be listed in seo.routes.sitemap_scopes before its index can be served.",
-            );
-        }
-
         $writer = new XMLWriter;
         $writer->openMemory();
         $writer->startDocument('1.0', 'UTF-8');

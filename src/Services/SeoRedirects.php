@@ -55,7 +55,13 @@ final readonly class SeoRedirects
         $connection->table(SeoTables::get(SeoTables::RedirectLocks))->where('name', 'graph')->lockForUpdate()->first();
     }
 
-    /** @param array{sourcePath:string,target:string,locale?:string|null,statusCode?:int,isActive?:bool,expiresAt?:string|null,metadata?:array<string,mixed>|null,expected_revision?:int|null} $data */
+    /**
+     * Create or update one redirect, flattening only its own bare internal target through the active chain.
+     *
+     * Stored redirects that target this source, or were flattened through it earlier, are not rewritten.
+     *
+     * @param  array{sourcePath:string,target:string,locale?:string|null,statusCode?:int,isActive?:bool,expiresAt?:string|null,metadata?:array<string,mixed>|null,expected_revision?:int|null}  $data
+     */
     public function sync(Authenticatable|SystemActor $actor,
         SeoRedirect|string|null $redirect,
         array $data,

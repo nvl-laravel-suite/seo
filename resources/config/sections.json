@@ -9,10 +9,8 @@
                 "models.redirect",
                 "owners",
                 "redirects.enabled",
-                "routes.robots_path",
                 "routes.sitemap_chunk_path",
-                "routes.sitemap_path",
-                "routes.sitemap_scopes"
+                "routes.sitemap_path"
             ],
             "advanced": [
                 "defaults.description",

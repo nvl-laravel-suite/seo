@@ -379,6 +379,10 @@ it('keeps transactional sitemap reads out of shared artifacts on the actual prof
         config()->set('nvl-seo.connection', $connection->getName());
         config()->set('database.connections.seo_unrelated_default', $connection->getConfig());
         DB::setDefaultConnection('seo_unrelated_default');
+        if ($connection->getDriverName() === 'sqlite') {
+            // A second :memory: connection is a separate empty database; share it so owner tables stay reachable.
+            DB::connection()->setPdo($connection->getPdo());
+        }
         expect(DB::connection()->transactionLevel())->toBe(0);
 
         $result = match ($operation) {
@@ -985,7 +989,7 @@ it('omits valid external canonical profiles from the built in sitemap', function
         ->not->toContain('<loc>https://example.test/duplicate</loc>');
 });
 
-it('treats unregistered runtime owner types as advisory until management is enabled', function (): void {
+it('treats unregistered runtime owner types as advisory without reading retired management settings', function (): void {
     $owner = TestSeoOwner::query()->create(['name' => 'Unregistered runtime owner']);
     app(SeoProfiles::class)->sync(SystemActor::Background,
         $owner,
@@ -1003,10 +1007,10 @@ it('treats unregistered runtime owner types as advisory until management is enab
         ->and($advisory['severity'])->toBe('warning');
 
     config()->set('nvl-seo.management.enabled', true);
-    $required = collect($doctor->inspect())->firstWhere('key', 'configuration.owners');
+    $retiredFlag = collect($doctor->inspect())->firstWhere('key', 'configuration.owners');
 
-    expect($required['passed'])->toBeFalse()
-        ->and($required['severity'])->toBe('error');
+    expect($retiredFlag['passed'])->toBeFalse()
+        ->and($retiredFlag['severity'])->toBe('warning');
 });
 
 it('rejects import sources that exceed the requested bounded page', function (): void {

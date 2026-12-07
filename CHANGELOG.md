@@ -5,6 +5,17 @@ All notable changes to `nvl/seo` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- `nvl-seo.routes.sitemap_path` and `sitemap_chunk_path` default to the site root (`sitemap.xml`, `sitemap-{chunk}.xml`). The previous `nvl/seo/...` defaults with `sitemap.enforce_path_scope` dropped every ordinary page from the built-in sitemap and made registered sources such as Pages fail generation. See UPGRADING.
+- The built-in sitemap source omits a locale whose translation `robots` override contains `noindex` or `none`, matching the robots value `SeoReader::resolve()` renders.
+- The built-in sitemap source omits profiles whose owner model was deleted or soft deleted, which `SeoReader::resolve()` already refused.
+- SEO profile sitemap entries, including SEO-backed Pages entries, carry `<lastmod>` from the later of the profile and translation update times.
+
+### Removed
+
+- The `nvl-seo.routes.robots_path` and `nvl-seo.routes.sitemap_scopes` keys, left over from the retired package routes; generation never read them. Sitemap index generation and the doctor no longer read the retired `routes.enabled` and `management.enabled` flags, so an unregistered stored owner type is always a doctor warning.
+
 ## [7.4.0] - 2026-11-17
 
 ### Fixed

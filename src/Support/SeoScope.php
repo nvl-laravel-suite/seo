@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nvl\Seo\Support;
 
-use LogicException;
 use Nvl\Seo\Exceptions\InvalidSeoMutationException;
 use Nvl\Support\Ownership\Services\OwnerSiteContext;
 use Nvl\Support\Ownership\ValueObjects\VerifiedOwnerSiteContext;
@@ -14,46 +13,6 @@ use Nvl\Support\Ownership\ValueObjects\VerifiedOwnerSiteContext;
  */
 final class SeoScope
 {
-    /**
-     * Return the normalized public sitemap scope allowlist.
-     *
-     * The configured site scope is always public when routes are enabled.
-     *
-     * @return list<string>
-     */
-    public static function publicSitemapScopes(): array
-    {
-        $ownerSite = self::ownerSite();
-        if ($ownerSite instanceof VerifiedOwnerSiteContext) {
-            return [self::normalize($ownerSite->site)];
-        }
-
-        $configured = config('nvl-seo.routes.sitemap_scopes', []);
-
-        if (! is_array($configured)) {
-            throw new LogicException(
-                'seo.routes.sitemap_scopes must be an array of SEO scopes.',
-            );
-        }
-
-        $scopes = [self::normalize()];
-
-        foreach ($configured as $scope) {
-            if (! is_string($scope)) {
-                throw new LogicException(
-                    'Every seo.routes.sitemap_scopes value must be a string.',
-                );
-            }
-
-            $scopes[] = self::normalize($scope);
-        }
-
-        $scopes = array_values(array_unique($scopes));
-        sort($scopes);
-
-        return $scopes;
-    }
-
     public static function normalize(?string $scope = null): string
     {
         $ownerSite = self::ownerSite();
