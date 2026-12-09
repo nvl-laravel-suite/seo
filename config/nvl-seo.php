@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Nvl\Seo\Definitions\Tables\SeoTables;
 use Nvl\Seo\Models\SeoProfile;
 use Nvl\Seo\Models\SeoRedirect;
 use Nvl\Seo\Services\DirectSeoImageResolver;
@@ -11,8 +10,6 @@ use Nvl\Seo\Services\FilesystemSitemapArtifactStore;
 /** Complete runtime defaults; publication sections are declared in ../resources/config/sections.json. */
 return [
     'models' => ['profile' => SeoProfile::class, 'redirect' => SeoRedirect::class],
-    'tables' => ['owner_redirect_locks' => SeoTables::OwnerRedirectLocks],
-    'ownership' => ['owner_resources' => []],
     'site' => [
         'scope' => env('NVL_SEO_SITE_SCOPE', 'default'),
         'name' => env('NVL_SEO_SITE_NAME', env('APP_NAME', 'Laravel')),

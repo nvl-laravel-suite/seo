@@ -32,8 +32,6 @@ Optional adapter points are `SeoImageResolver` (`nvl-seo.image_resolver`),
 `StructuredDataProvider` (`nvl-seo.structured_data.providers`). Register provider
 entries with `resource`, `provider`, optional `key` and `priority`. Use named classes
 for cacheable configuration. Plain URLs and SEO output need no Content or Media.
-Owned sources/images must supply `OwnershipSafeSitemapSource` /
-`OwnershipSafeSeoImageResolver`, with their admitted native resource capabilities.
 
 ## Profiles and localized metadata
 
@@ -159,14 +157,13 @@ Use the configured artifact store and commit-aware scoped cache invalidation;
 external canonical profiles may be excluded from the built-in site sitemap.
 
 Configure `nvl-seo.models.profile` and `.redirect` before providers boot. Concrete
-subclasses retain native UUID, casts, effective storage, ownership declarations,
+subclasses retain native UUID, casts, effective storage,
 relations and invariant listeners; use observers/bootable traits for extra listeners.
 The selected classes are immutable; fixed translation and technical lock models
 remain native. Added columns are host migrations, never automatic package changes.
 
-Native Ownership is optional for unowned installations. Owned models require
-reviewed adoption and verified public origin/site admission before public operations.
-Do not translate retired tenant columns into current admission or bypass host scopes.
+Always verify public origin/site configuration in the host before public operations,
+and keep host authorization and visibility scopes intact.
 
 Handle `InvalidSeoMutationException`, stale profile/redirect and path/loop conflicts
 at the consumer boundary without exposing SQL, image credentials or owner facts.

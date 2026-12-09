@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nvl\Seo\Services;
 
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\QueryException;
 use InvalidArgumentException;
@@ -14,7 +13,6 @@ use Nvl\Seo\Enums\SeoAbility;
 use Nvl\Seo\Exceptions\InvalidSeoMutationException;
 use Nvl\Seo\Exceptions\StaleSeoRedirectException;
 use Nvl\Seo\Models\SeoRedirect;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\DatabaseConstraintViolation;
 use Nvl\Seo\Support\SeoAuthorizationContext;
 use Nvl\Seo\Support\SeoModelIdentifier;
@@ -24,9 +22,6 @@ use Nvl\Seo\Support\SeoScope;
 use Nvl\Support\Contracts\LocaleCatalog;
 use Nvl\Support\Enums\PublicActor;
 use Nvl\Support\Enums\SystemActor;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
-use Nvl\Support\Ownership\Exceptions\OwnershipViolation;
-use Nvl\Support\Ownership\Services\OwnerSiteContext;
 
 /**
  * Native redirect graph mutations, exact management reads and public resolution.
@@ -39,17 +34,6 @@ final readonly class SeoRedirects
 
     private function lockGraph(): void
     {
-        $container = Container::getInstance();
-        if (SeoOwnership::declared()) {
-            $connection = (SeoModelRegistry::newRedirect())->getConnection();
-            $name = substr(hash('sha256', $container->make(OwnershipBoundary::class)->key('seo.redirects', 'graph')), 0, 32);
-            $connection->table(SeoTables::get(SeoTables::OwnerRedirectLocks))->insertOrIgnore(['name' => $name]);
-            if ($connection->table(SeoTables::get(SeoTables::OwnerRedirectLocks))->where('name', $name)->lockForUpdate()->first() === null) {
-                throw new OwnershipViolation('The canonical SEO redirect lock could not be acquired.');
-            }
-
-            return;
-        }
         $connection = (SeoModelRegistry::newRedirect())->getConnection();
         $connection->table(SeoTables::get(SeoTables::RedirectLocks))->insertOrIgnore(['name' => 'graph']);
         $connection->table(SeoTables::get(SeoTables::RedirectLocks))->where('name', 'graph')->lockForUpdate()->first();
@@ -169,11 +153,8 @@ final readonly class SeoRedirects
             $redirectTable = $redirectModel->getConnection()->getTablePrefix().$redirectLogicalTable;
             if (DatabaseConstraintViolation::matches($exception, [
                 'seo_redirects_source_hash_unique',
-                'seo_redirects_tenant_source_hash_unique',
-                'seo_owned_'.substr(hash('sha256', $redirectLogicalTable.'source_hash'), 0, 24),
                 'seo_redirects.source_hash',
                 "{$redirectTable}.source_hash",
-                "{$redirectTable}.owner_scope_key, {$redirectTable}.source_hash",
             ])) {
                 throw StaleSeoRedirectException::forRedirect(
                     $redirectId ?? SeoRedirect::sourceHash($scope, $locale, $source),
@@ -208,9 +189,6 @@ final readonly class SeoRedirects
             throw new InvalidArgumentException('SEO redirect retention must be at least one day.');
         }
 
-        if (OwnerSiteContext::current() !== null) {
-            throw new OwnershipViolation('Public site admission cannot prune retained redirects.');
-        }
         $connection = (SeoModelRegistry::newRedirect())->getConnection();
         $deletedBefore = now('UTC')->subDays($retentionDays);
 

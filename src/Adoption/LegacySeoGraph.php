@@ -15,7 +15,6 @@ use Nvl\Seo\Contracts\SeoAuthorization;
 use Nvl\Seo\Enums\SeoAbility;
 use Nvl\Seo\Exceptions\InvalidSeoMutationException;
 use Nvl\Seo\Models\SeoProfileTranslation;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Services\SeoModelRegistry;
 use Nvl\Seo\Services\SeoMutationValidator;
 use Nvl\Seo\Services\SeoOwnerRegistry;
@@ -52,7 +51,7 @@ final readonly class LegacySeoGraph
     ) {}
 
     /**
-     * Validate the source options, authorize the import scope and refuse owned storage.
+     * Validate the source options and authorize the import scope.
      *
      * @param  array<array-key,mixed>  $source
      * @return LegacySource
@@ -61,9 +60,6 @@ final readonly class LegacySeoGraph
     {
         $options = $this->source($source);
         $this->authorization->authorize(new SeoAuthorizationContext(actor: $actor, ability: SeoAbility::Import, scope: $options['scope']));
-        if (SeoOwnership::declared()) {
-            throw SeoOwnership::violation('Stage standalone SEO into unowned storage before running native Ownership adoption.');
-        }
 
         return $options;
     }

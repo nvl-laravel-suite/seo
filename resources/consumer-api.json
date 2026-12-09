@@ -6,26 +6,6 @@
         "Nvl\\Seo\\Database\\Factories\\": "database/factories"
     },
     "symbols": {
-        "Nvl\\Seo\\Contracts\\OwnershipSafeSeoImageResolver": {
-            "kind": "interface",
-            "file": "src/Contracts/OwnershipSafeSeoImageResolver.php",
-            "methods": [
-                "assertOwnershipSafe",
-                "resolve"
-            ],
-            "properties": [],
-            "constants": []
-        },
-        "Nvl\\Seo\\Contracts\\OwnershipSafeSitemapSource": {
-            "kind": "interface",
-            "file": "src/Contracts/OwnershipSafeSitemapSource.php",
-            "methods": [
-                "entries",
-                "ownershipResources"
-            ],
-            "properties": [],
-            "constants": []
-        },
         "Nvl\\Seo\\Contracts\\SeoAuthorization": {
             "kind": "interface",
             "file": "src/Contracts/SeoAuthorization.php",
@@ -356,9 +336,7 @@
             "kind": "class",
             "file": "src/Models/SeoProfile.php",
             "methods": [
-                "delete",
                 "forOwner",
-                "fresh",
                 "getAllTranslations",
                 "getAvailableLocales",
                 "getConnectionName",
@@ -369,13 +347,8 @@
                 "getTranslation",
                 "hasTranslation",
                 "isTranslatableAttribute",
-                "newQueryForRestoration",
                 "orderByTranslated",
-                "ownershipDefinition",
-                "refresh",
-                "refreshForUpdate",
                 "resolveTranslation",
-                "save",
                 "scopeActive",
                 "scopeForOwner",
                 "scopeOrderByTranslated",
@@ -421,24 +394,15 @@
                 "translations",
                 "updated_at"
             ],
-            "constants": [
-                "TENANT_RESOURCE"
-            ]
+            "constants": []
         },
         "Nvl\\Seo\\Models\\SeoProfileTranslation": {
             "kind": "class",
             "file": "src/Models/SeoProfileTranslation.php",
             "methods": [
-                "delete",
-                "fresh",
                 "getConnectionName",
                 "getTable",
-                "newQueryForRestoration",
-                "ownershipDefinition",
-                "profile",
-                "refresh",
-                "refreshForUpdate",
-                "save"
+                "profile"
             ],
             "properties": [
                 "author",
@@ -468,23 +432,14 @@
                 "twitter_title",
                 "updated_at"
             ],
-            "constants": [
-                "TENANT_RESOURCE"
-            ]
+            "constants": []
         },
         "Nvl\\Seo\\Models\\SeoRedirect": {
             "kind": "class",
             "file": "src/Models/SeoRedirect.php",
             "methods": [
-                "delete",
-                "fresh",
                 "getConnectionName",
                 "getTable",
-                "newQueryForRestoration",
-                "ownershipDefinition",
-                "refresh",
-                "refreshForUpdate",
-                "save",
                 "sourceHash",
                 "sourceHashForPartition"
             ],
@@ -504,9 +459,7 @@
                 "status_code",
                 "target"
             ],
-            "constants": [
-                "TENANT_RESOURCE"
-            ]
+            "constants": []
         },
         "Nvl\\Seo\\Rules\\UniqueSeoPath": {
             "kind": "class",

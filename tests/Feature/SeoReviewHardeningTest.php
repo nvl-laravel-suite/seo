@@ -13,7 +13,6 @@ use Nvl\Seo\Contracts\SitemapSource;
 use Nvl\Seo\Exceptions\InvalidSeoMutationException;
 use Nvl\Seo\Models\SeoProfile;
 use Nvl\Seo\Models\SeoRedirect;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Services\RobotsGenerator;
 use Nvl\Seo\Services\SeoOwnerRegistry;
 use Nvl\Seo\Services\SeoProfiles;
@@ -23,7 +22,6 @@ use Nvl\Seo\Services\SeoRouteResolver;
 use Nvl\Seo\Services\SitemapGenerator;
 use Nvl\Seo\Services\SitemapRegistry;
 use Nvl\Seo\Support\SeoAuthorizationContext;
-use Nvl\Seo\Tests\Fixtures\CountingSeoOwner;
 use Nvl\Seo\Tests\Fixtures\TestIncrementsSeoOwner;
 use Nvl\Seo\Tests\Fixtures\TestIntegerSeoOwner;
 use Nvl\Seo\Tests\Fixtures\TestSeoOwner;
@@ -55,22 +53,6 @@ it('treats a malformed profile or redirect identifier as not found', function ()
         ->and(fn () => app(SeoProfiles::class)->archive($actor, 'not-a-uuid', true, 1))->toThrow(ModelNotFoundException::class)
         ->and(fn () => app(SeoProfiles::class)->delete($actor, 'not-a-uuid'))->toThrow(ModelNotFoundException::class)
         ->and(fn () => app(SeoRedirects::class)->sync($actor, 'not-a-uuid', ['sourcePath' => '/old', 'target' => '/new']))->toThrow(ModelNotFoundException::class);
-});
-
-it('verifies unowned hosts once instead of re-normalising every registered host on each ownership check', function (): void {
-    config()->set('nvl-seo.owners', ['counting' => CountingSeoOwner::class]);
-    expect(SeoOwnership::declared())->toBeFalse();
-    $constructed = CountingSeoOwner::$constructed;
-
-    expect(SeoOwnership::declared())->toBeFalse()
-        ->and(SeoOwnership::active())->toBeFalse()
-        ->and(CountingSeoOwner::$constructed)->toBe($constructed)
-        ->and(app(SeoOwnerRegistry::class)->modelClass('counting'))->toBe(CountingSeoOwner::class);
-
-    config()->set('nvl-seo.owners', ['counting' => CountingSeoOwner::class, 'article' => TestSeoOwner::class]);
-
-    expect(SeoOwnership::declared())->toBeFalse()
-        ->and(CountingSeoOwner::$constructed)->toBeGreaterThan($constructed);
 });
 
 it('rejects structured data types and identifiers that end with a line break', function (): void {

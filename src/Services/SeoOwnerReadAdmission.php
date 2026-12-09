@@ -10,12 +10,9 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use InvalidArgumentException;
 use Nvl\Seo\Contracts\SeoAuthorization;
 use Nvl\Seo\Enums\SeoAbility;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\SeoAuthorizationContext;
 use Nvl\Seo\Support\SeoModelIdentifier;
 use Nvl\Support\Enums\SystemActor;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
-use Nvl\Support\Ownership\Services\OwnershipResourceRegistry;
 
 /**
  * Admits current scoped owners before exposing owner-centric SEO projections.
@@ -24,12 +21,6 @@ use Nvl\Support\Ownership\Services\OwnershipResourceRegistry;
  */
 final readonly class SeoOwnerReadAdmission
 {
-    /** Retain the registered owner, policy and active ownership boundaries. */
-    public function __construct(
-        private OwnershipBoundary $boundary,
-        private OwnershipResourceRegistry $ownershipResources,
-    ) {}
-
     /**
      * Authorize finite input, reload each native owner class once and admit current facts.
      *
@@ -82,10 +73,6 @@ final readonly class SeoOwnerReadAdmission
             $canonical = $loaded[$owner::class][$connection][$identity['id']]
                 ?? throw (new ModelNotFoundException)->setModel($owner::class, [$identity['id']]);
 
-            if (SeoOwnership::active()) {
-                $resource = $this->ownershipResources->forModel($canonical);
-                $this->boundary->assertRecord($canonical, $resource->key);
-            }
             $originalAttributes = $owner->getAttributes();
             $canonicalAttributes = $canonical->getAttributes();
             ksort($originalAttributes);

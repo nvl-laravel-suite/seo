@@ -12,11 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Nvl\Seo\Database\Factories\SeoProfileTranslationFactory;
 use Nvl\Seo\Definitions\Tables\SeoTables;
 use Nvl\Seo\Enums\TwitterCard;
-use Nvl\Seo\Models\Concerns\GuardsSeoOwnership;
 use Nvl\Seo\Services\SeoModelRegistry;
 use Nvl\Seo\Support\SeoPath;
 use Nvl\Support\Config\PackageStorage;
-use Nvl\Support\Ownership\Contracts\Ownable;
 
 /**
  * Locale-specific SEO metadata for one profile.
@@ -50,16 +48,12 @@ use Nvl\Support\Ownership\Contracts\Ownable;
  *
  * @api
  */
-final class SeoProfileTranslation extends Model implements Ownable
+final class SeoProfileTranslation extends Model
 {
-    use GuardsSeoOwnership;
-
     /** @use HasFactory<SeoProfileTranslationFactory> */
     use HasFactory;
 
     use HasUuids;
-
-    public const string TENANT_RESOURCE = 'seo.translations';
 
     protected $table = SeoTables::I18n;
 

@@ -10,7 +10,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use Nvl\Seo\Contracts\OwnershipSafeSeoImageResolver;
 use Nvl\Seo\Contracts\SeoAuthorization;
 use Nvl\Seo\Contracts\SeoImageResolver;
 use Nvl\Seo\Enums\SeoAbility;
@@ -18,7 +17,6 @@ use Nvl\Seo\Enums\TwitterCard;
 use Nvl\Seo\Exceptions\InvalidSeoMutationException;
 use Nvl\Seo\Models\SeoProfile;
 use Nvl\Seo\Models\SeoProfileTranslation;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\ExactSeoOwnerText;
 use Nvl\Seo\Support\SeoAuthorizationContext;
 use Nvl\Seo\Support\SeoConfiguration;
@@ -28,8 +26,6 @@ use Nvl\Seo\Support\SeoScope;
 use Nvl\Support\Contracts\LocaleCatalog;
 use Nvl\Support\Enums\PublicActor;
 use Nvl\Support\Enums\SystemActor;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
-use Nvl\Support\Ownership\Services\OwnershipResourceRegistry;
 use Nvl\Translatable\Services\ContentLocale;
 
 /**
@@ -47,9 +43,7 @@ final readonly class SeoReader
         private AbsoluteUrl $urls,
         private StructuredDataResolver $structuredData,
         private Repository $configuration,
-        private OwnershipBoundary $tenancy,
         private LocaleCatalog $locales,
-        private OwnershipResourceRegistry $ownershipResources,
     ) {}
 
     /** @return array{locale:string,title:string|null,description:string|null,canonicalUrl:string|null,robots:string,keywords:string|null,author:string|null,alternates:array<string,string>,openGraph:array<string,string>,openGraphLocales:list<string>,twitter:array<string,string>,structuredData:list<array<string,mixed>>} */
@@ -108,12 +102,6 @@ final readonly class SeoReader
             reference: $this->translatedString($profile, 'image_reference', $locale),
             alt: $this->translatedString($profile, 'image_alt', $locale),
         );
-        if (SeoOwnership::declared()) {
-            if (! $this->images instanceof OwnershipSafeSeoImageResolver) {
-                throw new \LogicException('The SEO image resolver has no ownership capability.');
-            }
-            $this->images->assertOwnershipSafe($imageContext);
-        }
         $image = $this->images->resolve($imageContext);
         $alternates = [];
         $translations = $profile->translations->sortBy('locale', SORT_STRING);
@@ -234,13 +222,8 @@ final readonly class SeoReader
         if (! $owner instanceof SeoProfile) {
             return $this->owners->resolve($this->owners->aliasFor($owner), SeoModelIdentifier::required($owner));
         }
-        $canonical = SeoModelRegistry::profiles()->useWritePdo()->findOrFail(SeoModelIdentifier::required($owner));
-        if (SeoOwnership::active()) {
-            $resource = $this->ownershipResources->forModel($canonical);
-            $this->tenancy->assertRecord($canonical, $resource->key);
-        }
 
-        return $canonical;
+        return SeoModelRegistry::profiles()->useWritePdo()->findOrFail(SeoModelIdentifier::required($owner));
     }
 
     /** @return array{locale:string,title:string|null,description:string|null,canonicalUrl:string|null,robots:string,keywords:string|null,author:string|null,alternates:array<string,string>,openGraph:array<string,string>,openGraphLocales:list<string>,twitter:array<string,string>,structuredData:list<array<string,mixed>>} */

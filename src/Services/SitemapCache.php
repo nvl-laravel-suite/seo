@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace Nvl\Seo\Services;
 
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Cache\Repository;
 use LogicException;
 use Nvl\Seo\Contracts\SitemapArtifactStore;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\SeoConfiguration;
 use Nvl\Seo\Support\SeoScope;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
-use Nvl\Support\Ownership\Services\OwnerSiteContext;
 use Throwable;
 
 /**
@@ -131,36 +127,19 @@ final readonly class SitemapCache
     }
 
     /**
-     * Use one owner/site version across admitted origin aliases and management mutations.
+     * Use one site version key for invalidation.
      *
      * @param  array{connection:string,tenant:string,site:string,origin:string,scope:string}  $facts
      */
     private function versionKey(array $facts): string
     {
-        if (str_starts_with($facts['tenant'], 'nvl:ownership:')) {
-            $facts['origin'] = '*';
-        }
-
         return $this->baseKey($facts).':version';
     }
 
     /** @return array{connection:string,tenant:string,site:string,origin:string,scope:string} */
     private function facts(string $scope): array
     {
-        $container = Container::getInstance();
         $connection = (SeoModelRegistry::newProfile())->getConnection()->getName() ?? 'default';
-
-        if (SeoOwnership::declared()) {
-            $site = OwnerSiteContext::current();
-
-            return [
-                'connection' => $connection,
-                'tenant' => $container->make(OwnershipBoundary::class)->key('seo.profiles', 'sitemap'),
-                'site' => $site->site ?? $scope,
-                'origin' => $site->canonicalOrigin ?? '*',
-                'scope' => $scope,
-            ];
-        }
 
         $applicationUrl = config('app.url', 'http://localhost');
         $origin = SeoConfiguration::string('nvl-seo.site.base_url', is_string($applicationUrl) ? $applicationUrl : 'http://localhost');

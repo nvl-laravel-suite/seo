@@ -33,8 +33,8 @@ Gate-backed adapter. That default accepts persisted authenticatable actors only;
 public/background execution needs an explicit host authorization binding.
 Every service call supplies an actor where its contract requires one.
 
-Host policy receives canonical persisted actor facts. Keep owner model scopes,
-publication rules and active native Ownership predicates intact when admitting
+Host policy receives canonical persisted actor facts. Keep owner model scopes
+and publication rules intact when admitting
 profiles, resolving metadata or generating owner-derived artifacts.
 Redirect mutations check both the proposed normalized identity and the stored
 locked source/scope/locale. Public resolution grants no management authority.

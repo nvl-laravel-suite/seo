@@ -46,7 +46,7 @@ use Nvl\Seo\Services\SitemapGenerator;
 use Nvl\Seo\Services\SitemapRegistry;
 use Nvl\Seo\Support\SeoAuthorizationContext;
 use Nvl\Seo\Support\SeoPath;
-use Nvl\Seo\Tests\Fixtures\OwnershipActor;
+use Nvl\Seo\Tests\Fixtures\TestActor;
 use Nvl\Seo\Tests\Fixtures\TestSeoOwner;
 use Nvl\Seo\ValueObjects\SitemapEntry;
 use Nvl\Support\Adoption\AdoptionAdapter;
@@ -153,19 +153,19 @@ it('supplies current persisted actor facts to SEO host authorization', function 
         $table->id();
         $table->string('name');
     });
-    $actor = OwnershipActor::query()->create(['name' => $mutation === 'revoked' ? 'Allowed' : 'Denied']);
+    $actor = TestActor::query()->create(['name' => $mutation === 'revoked' ? 'Allowed' : 'Denied']);
     if ($mutation === 'attribute') {
         $actor->name = 'Allowed';
     } elseif ($mutation === 'relation') {
-        $actor->setRelation('grant', new OwnershipActor);
+        $actor->setRelation('grant', new TestActor);
     } else {
-        OwnershipActor::query()->whereKey($actor->getKey())->update(['name' => 'Denied']);
+        TestActor::query()->whereKey($actor->getKey())->update(['name' => 'Denied']);
     }
     app()->instance(SeoAuthorization::class, new class implements SeoAuthorization
     {
         public function authorize(SeoAuthorizationContext $context): void
         {
-            if (! $context->actor instanceof OwnershipActor || ($context->actor->name !== 'Allowed' && ! $context->actor->relationLoaded('grant'))) {
+            if (! $context->actor instanceof TestActor || ($context->actor->name !== 'Allowed' && ! $context->actor->relationLoaded('grant'))) {
                 throw new AuthorizationException;
             }
         }
@@ -1078,15 +1078,26 @@ it('publishes sitemap xml to immutable filesystem artifacts and clears them atom
         ->assertExitCode(Command::INVALID);
 });
 
-it('refuses a sitemap origin with a clear error when SEO declares no owned resources', function (): void {
-    Storage::fake('seo-artifacts');
-    config()->set('nvl-seo.sitemap.disk', 'seo-artifacts');
-
-    $this->artisan('nvl:seo:sitemap:warm', ['--origin' => 'https://a.seo.test'])
-        ->expectsOutputToContain('The --origin option requires owned SEO resources')
-        ->assertExitCode(Command::INVALID);
-
-    expect(Storage::disk('seo-artifacts')->allFiles())->toBe([]);
+it('prunes the configured SEO source while the application default database differs', function (): void {
+    $redirect = SeoRedirect::factory()->create(['deleted_at' => now()->subDays(40)]);
+    $source = $redirect->getConnection();
+    $table = $redirect->getTable();
+    config(['nvl-seo.connection' => $source->getName(), 'database.connections.foreign_prune_default' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']]);
+    $foreign = DB::connection('foreign_prune_default');
+    $foreign->getSchemaBuilder()->create($table, static function (Blueprint $blueprint): void {
+        $blueprint->string('id')->primary();
+        $blueprint->timestamp('deleted_at')->nullable();
+    });
+    $foreign->table($table)->insert(['id' => 'foreign-host-row', 'deleted_at' => now()->subDays(40)]);
+    $defaultConnection = DB::getDefaultConnection();
+    try {
+        DB::setDefaultConnection('foreign_prune_default');
+        expect(app(SeoRedirects::class)->prune(SystemActor::Background))->toBe(1);
+        expect($source->table($table)->where('id', $redirect->id)->exists())->toBeFalse()
+            ->and($foreign->table($table)->where('id', 'foreign-host-row')->exists())->toBeTrue();
+    } finally {
+        DB::setDefaultConnection($defaultConnection);
+    }
 });
 
 it('prefers localized redirects and falls back to locale-neutral redirects', function (): void {

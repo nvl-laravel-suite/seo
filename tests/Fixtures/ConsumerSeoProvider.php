@@ -7,9 +7,7 @@ namespace Nvl\Seo\Tests\Fixtures;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Nvl\Ownership\Http\Middleware\ResolvePublicOwnerSite;
 use Nvl\Seo\Contracts\SeoAuthorization;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\SeoAuthorizationContext;
 use Nvl\Seo\Tests\Fixtures\Http\Controllers\RobotsController;
 use Nvl\Seo\Tests\Fixtures\Http\Controllers\SitemapChunkController;
@@ -49,9 +47,6 @@ final class ConsumerSeoProvider extends ServiceProvider
         $middleware = is_array($middleware) ? $middleware : ['web'];
         $middleware = array_values(array_filter($middleware, is_string(...)));
 
-        if (SeoOwnership::declared()) {
-            array_unshift($middleware, ResolvePublicOwnerSite::class);
-        }
         $middleware = array_values(array_unique($middleware));
 
         Route::middleware($middleware)

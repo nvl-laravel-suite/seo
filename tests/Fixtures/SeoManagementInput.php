@@ -15,7 +15,6 @@ use Nvl\Seo\Rules\OwnerIdentifier;
 use Nvl\Seo\Rules\ValidStructuredData;
 use Nvl\Seo\Support\SeoScope;
 use Nvl\Support\Facades\Locales;
-use Nvl\Support\Ownership\Services\OwnerSiteContext;
 use Nvl\Translatable\Rules\SupportedLocaleMapRule;
 
 /** Native validation boundary for the consumer's SEO management and sitemap requests. */
@@ -118,7 +117,7 @@ final class SeoManagementInput
     }
 
     /**
-     * Return the consumer's public sitemap scopes; a verified owner site serves only its own scope.
+     * Return the consumer's public sitemap scopes.
      *
      * @return list<string>
      */
@@ -126,10 +125,8 @@ final class SeoManagementInput
     {
         $scopes = [SeoScope::normalize()];
 
-        if (OwnerSiteContext::current() === null) {
-            foreach ((array) config('nvl-seo.routes.sitemap_scopes', []) as $scope) {
-                $scopes[] = SeoScope::normalize(is_string($scope) ? $scope : '');
-            }
+        foreach ((array) config('nvl-seo.routes.sitemap_scopes', []) as $scope) {
+            $scopes[] = SeoScope::normalize(is_string($scope) ? $scope : '');
         }
 
         return array_values(array_unique($scopes));

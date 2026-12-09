@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Nvl\Seo\Database\Factories;
 
-use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
- * Checks fixture identities against native persistence and ownership admission.
+ * Checks fixture identities against native persistence.
  *
  * @internal
  */
@@ -66,14 +64,8 @@ final class FactoryGuard
         return $owner;
     }
 
-    /** Apply admitted root ownership without activating or adopting Tenancy. */
-    public static function root(Model $model, string $resource): void
-    {
-        $model->forceFill(Container::getInstance()->make(OwnershipBoundary::class)->attributes($resource));
-    }
-
-    /** Copy persisted parent ownership after native admission. */
-    public static function inherit(Model $model, Model $parent, bool $withOwnershipKey = false): void
+    /** Validate a persisted parent on the fixture's effective connection. */
+    public static function inherit(Model $model, Model $parent): void
     {
         self::parent($parent, $model);
     }

@@ -9,10 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use LogicException;
-use Nvl\Seo\Contracts\OwnershipSafeSitemapSource;
+use Nvl\Seo\Contracts\SitemapSource;
 use Nvl\Seo\Models\SeoProfile;
 use Nvl\Seo\Models\SeoProfileTranslation;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\SeoRouteConfiguration;
 use Nvl\Seo\ValueObjects\SitemapEntry;
 use Nvl\Support\Contracts\LocaleCatalog;
@@ -22,7 +21,7 @@ use Nvl\Support\Contracts\LocaleCatalog;
  *
  * @internal
  */
-final readonly class EloquentSeoSitemapSource implements OwnershipSafeSitemapSource
+final readonly class EloquentSeoSitemapSource implements SitemapSource
 {
     private const BATCH_SIZE = 500;
 
@@ -40,7 +39,6 @@ final readonly class EloquentSeoSitemapSource implements OwnershipSafeSitemapSou
     {
         $profiles = SeoModelRegistry::profiles()
             ->select([
-                ...(SeoOwnership::declared() ? ['owner_scope_key'] : []),
                 'id',
                 'scope',
                 'seoable_type',
@@ -74,16 +72,9 @@ final readonly class EloquentSeoSitemapSource implements OwnershipSafeSitemapSou
         }
     }
 
-    /** @return list<string> */
-    public function ownershipResources(): array
-    {
-        return ['seo.profiles', 'seo.translations'];
-    }
-
     /**
-     * @return list<string>
-     *
      * Project canonical URLs and alternates for an eligible profile with loaded translations.
+     *
      * @return iterable<SitemapEntry>
      */
     public function entriesForProfile(SeoProfile $profile): iterable

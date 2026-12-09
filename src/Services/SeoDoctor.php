@@ -13,7 +13,6 @@ use Nvl\Seo\Contracts\SeoAuthorization;
 use Nvl\Seo\Contracts\SeoImageResolver;
 use Nvl\Seo\Contracts\SitemapArtifactStore;
 use Nvl\Seo\Definitions\Tables\SeoTables;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\HttpUrl;
 use Throwable;
 
@@ -56,37 +55,15 @@ final readonly class SeoDoctor
     }
 
     /**
-     * Safely resolve whether SEO ownership is declared without aborting schema diagnostics on invalid owner configuration.
-     */
-    private function ownershipDeclared(): bool
-    {
-        try {
-            return SeoOwnership::declared();
-        } catch (Throwable) {
-            return false;
-        }
-    }
-
-    /**
      * Inspect required tables, columns, identifier types, and indexes.
      *
      * @return list<array{key:string,severity:string,passed:bool,message:string}>
      */
     private function schemaChecks(): array
     {
-        $owned = $this->ownershipDeclared();
         $profilesTable = SeoTables::get(SeoTables::Profiles);
         $i18nTable = SeoTables::get(SeoTables::I18n);
         $redirectsTable = SeoTables::get(SeoTables::Redirects);
-        $profileUniqueIndex = $owned
-            ? 'seo_owned_'.substr(hash('sha256', $profilesTable.'scope,seoable_type,seoable_id'), 0, 24)
-            : 'seo_profiles_scope_owner_unique';
-        $i18nRouteUniqueIndex = $owned
-            ? 'seo_owned_'.substr(hash('sha256', $i18nTable.'scope,locale,path_hash'), 0, 24)
-            : 'seo_profiles_i18n_route_unique';
-        $redirectSourceUniqueIndex = $owned
-            ? 'seo_owned_'.substr(hash('sha256', $redirectsTable.'source_hash'), 0, 24)
-            : 'seo_redirects_source_hash_unique';
 
         $tables = [
             $profilesTable => [
@@ -97,10 +74,9 @@ final readonly class SeoDoctor
                     'sitemap_included', 'sitemap_priority',
                     'sitemap_change_frequency', 'metadata', 'created_at',
                     'updated_at',
-                    ...($owned ? ['owner_scope_key'] : []),
                 ],
                 'indexes' => [
-                    $profileUniqueIndex => true,
+                    'seo_profiles_scope_owner_unique' => true,
                     'seo_profiles_owner_index' => false,
                     'seo_profiles_sitemap_scan_index' => false,
                 ],
@@ -113,11 +89,10 @@ final readonly class SeoDoctor
                     'open_graph_title', 'open_graph_description',
                     'twitter_title', 'twitter_description', 'twitter_card',
                     'structured_data', 'metadata', 'robots', 'prepend_site_title', 'keywords', 'author', 'created_at', 'updated_at',
-                    ...($owned ? ['owner_scope_key'] : []),
                 ],
                 'indexes' => [
                     'seo_profiles_i18n_owner_locale_unique' => true,
-                    $i18nRouteUniqueIndex => true,
+                    'seo_profiles_i18n_route_unique' => true,
                 ],
             ],
             $redirectsTable => [
@@ -126,10 +101,9 @@ final readonly class SeoDoctor
                     'target', 'status_code', 'revision', 'is_active',
                     'expires_at', 'hit_count', 'last_hit_at', 'metadata',
                     'created_at', 'updated_at', 'deleted_at',
-                    ...($owned ? ['owner_scope_key'] : []),
                 ],
                 'indexes' => [
-                    $redirectSourceUniqueIndex => true,
+                    'seo_redirects_source_hash_unique' => true,
                 ],
             ],
             SeoTables::get(SeoTables::RedirectLocks) => [
@@ -137,13 +111,6 @@ final readonly class SeoDoctor
                 'indexes' => [],
             ],
         ];
-
-        if ($owned) {
-            $tables[SeoTables::get(SeoTables::OwnerRedirectLocks)] = [
-                'columns' => ['name'],
-                'indexes' => [],
-            ];
-        }
 
         $checks = [];
 
@@ -277,9 +244,7 @@ final readonly class SeoDoctor
                             ? 'Redirect source hashes contain null, empty, or invalid-width values.'
                             : 'Redirect source hashes use the required fixed-width identity.',
                     ];
-                    $duplicateColumns = $owned && in_array('owner_scope_key', $existingColumns, true)
-                        ? ['owner_scope_key', 'source_hash']
-                        : ['source_hash'];
+                    $duplicateColumns = ['source_hash'];
                     $duplicatesExist = $this->probe(
                         $connection,
                         static fn (): bool => $connection->table($table)

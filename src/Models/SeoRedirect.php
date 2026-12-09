@@ -11,12 +11,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Nvl\Seo\Database\Factories\SeoRedirectFactory;
 use Nvl\Seo\Definitions\Tables\SeoTables;
-use Nvl\Seo\Models\Concerns\GuardsSeoOwnership;
 use Nvl\Seo\Support\SeoInstantCast;
 use Nvl\Seo\Support\SeoPath;
 use Nvl\Seo\Support\SeoScope;
 use Nvl\Support\Config\PackageStorage;
-use Nvl\Support\Ownership\Contracts\Ownable;
 use Nvl\Translatable\Support\LocaleCode;
 
 /**
@@ -39,17 +37,13 @@ use Nvl\Translatable\Support\LocaleCode;
  *
  * @api
  */
-class SeoRedirect extends Model implements Ownable
+class SeoRedirect extends Model
 {
-    use GuardsSeoOwnership;
-
     /** @use HasFactory<SeoRedirectFactory> */
     use HasFactory;
 
     use HasUuids;
     use SoftDeletes;
-
-    public const string TENANT_RESOURCE = 'seo.redirects';
 
     protected $table = SeoTables::Redirects;
 

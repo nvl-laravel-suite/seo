@@ -7,7 +7,7 @@ namespace Nvl\Seo\Tests\Fixtures;
 use Illuminate\Foundation\Auth\User;
 
 /** Ordinary Laravel actor admitted by the fixture host policy. */
-final class OwnershipActor extends User
+final class TestActor extends User
 {
     protected $table = 'content_owned_actors';
 

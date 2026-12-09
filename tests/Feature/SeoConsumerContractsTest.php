@@ -43,8 +43,6 @@ use Nvl\Seo\ValueObjects\SeoImage;
 use Nvl\Seo\ValueObjects\StructuredDataNode;
 use Nvl\Support\Enums\SystemActor;
 use Nvl\Support\OwnerRegistry;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary as TenantBoundary;
-use Nvl\Support\Ownership\Services\OwnershipResourceRegistry;
 
 function seoConsumerOwner(string $name = 'Consumer owner'): TestSeoOwner
 {
@@ -747,9 +745,7 @@ it('covers owner, route uniqueness, and database constraint boundaries', functio
 
     $registry = new SeoOwnerRegistry(
         app(Repository::class),
-        app(TenantBoundary::class),
         app(OwnerRegistry::class),
-        app(OwnershipResourceRegistry::class),
     );
     expect(fn () => $registry->modelClass('missing'))
         ->toThrow(InvalidSeoMutationException::class)
@@ -762,17 +758,13 @@ it('covers owner, route uniqueness, and database constraint boundaries', functio
     ]);
     expect(fn () => (new SeoOwnerRegistry(
         app(Repository::class),
-        app(TenantBoundary::class),
         app(OwnerRegistry::class),
-        app(OwnershipResourceRegistry::class),
     ))->configured())
         ->toThrow(InvalidArgumentException::class);
     config()->set('nvl-seo.owners', 'invalid');
     expect(fn () => (new SeoOwnerRegistry(
         app(Repository::class),
-        app(TenantBoundary::class),
         app(OwnerRegistry::class),
-        app(OwnershipResourceRegistry::class),
     ))->configured())
         ->toThrow(InvalidArgumentException::class);
 });

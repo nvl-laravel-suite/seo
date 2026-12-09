@@ -8,10 +8,7 @@ use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
-use Nvl\Seo\Contracts\OwnershipSafeSitemapSource;
 use Nvl\Seo\Contracts\SitemapSource;
-use Nvl\Seo\Ownership\SeoOwnership;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Collects sitemap sources from the package and host application.
@@ -93,28 +90,12 @@ final class SitemapRegistry
         ksort($this->sources);
 
         $resolved = [];
-        $owned = SeoOwnership::declared();
-        $enabled = $owned;
         foreach ($this->sources as $key => $declaration) {
-            if ($enabled && $declaration['class'] === null) {
-                throw new InvalidArgumentException(
-                    "Tenant sitemap source [{$key}] must be registered by class with registerType().",
-                );
-            }
-
             $source = $declaration['class'] === null
                 ? $declaration['instance']
                 : $this->container->build($declaration['class']);
             if (! $source instanceof SitemapSource) {
                 throw new InvalidArgumentException("Sitemap source [{$key}] could not be resolved.");
-            }
-            if ($owned) {
-                if (! $source instanceof OwnershipSafeSitemapSource || $source->ownershipResources() === []) {
-                    throw new InvalidArgumentException('Owned sitemap sources must declare canonical ownership capabilities.');
-                }
-                foreach ($source->ownershipResources() as $resource) {
-                    $this->container->make(OwnershipBoundary::class)->key($resource, 'sitemap-source');
-                }
             }
             $resolved[] = $source;
         }

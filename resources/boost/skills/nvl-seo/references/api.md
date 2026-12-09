@@ -6,8 +6,6 @@ Search for the relevant fully qualified service or contract and read only its ma
 
 ## Symbols
 
-- `Nvl\Seo\Contracts\OwnershipSafeSeoImageResolver`
-- `Nvl\Seo\Contracts\OwnershipSafeSitemapSource`
 - `Nvl\Seo\Contracts\SeoAuthorization`
 - `Nvl\Seo\Contracts\SeoImageResolver`
 - `Nvl\Seo\Contracts\SeoImportSource`
@@ -55,25 +53,6 @@ Search for the relevant fully qualified service or contract and read only its ma
 - `Nvl\Seo\ValueObjects\SeoImage`
 - `Nvl\Seo\ValueObjects\SitemapEntry`
 - `Nvl\Seo\ValueObjects\StructuredDataNode`
-
-## Nvl\Seo\Contracts\OwnershipSafeSeoImageResolver
-
-```text
-interface Nvl\Seo\Contracts\OwnershipSafeSeoImageResolver extends Nvl\Seo\Contracts\SeoImageResolver
-public abstract function assertOwnershipSafe(Nvl\Seo\Support\SeoImageContext $context): void
-public abstract function resolve(Nvl\Seo\Support\SeoImageContext $context): ?Nvl\Seo\ValueObjects\SeoImage
-```
-
-## Nvl\Seo\Contracts\OwnershipSafeSitemapSource
-
-```text
-interface Nvl\Seo\Contracts\OwnershipSafeSitemapSource extends Nvl\Seo\Contracts\SitemapSource
-public abstract function entries(string $scope): iterable
-@return iterable<SitemapEntry>
-resolved @return iterable<Nvl\Seo\ValueObjects\SitemapEntry>
-public abstract function ownershipResources(): array
-@return list<string>
-```
 
 ## Nvl\Seo\Contracts\SeoAuthorization
 
@@ -398,13 +377,7 @@ public function translationParameters(): array
 ## Nvl\Seo\Models\SeoProfile
 
 ```text
-class Nvl\Seo\Models\SeoProfile extends Illuminate\Database\Eloquent\Model implements Nvl\Support\Ownership\Contracts\Ownable, Nvl\Translatable\Contracts\TranslatableModel
-public const string TENANT_RESOURCE="seo.profiles"
-public function delete(): mixed
-@return ($this is Pivot ? (bool | int | null) : (bool | null))
-resolved @return ($this is Illuminate\Database\Eloquent\Relations\Pivot ? (bool | int | null) : (bool | null))
-public function fresh(mixed $with=[]): ?static
-@param (array<array-key, mixed> | string) $with
+class Nvl\Seo\Models\SeoProfile extends Illuminate\Database\Eloquent\Model implements Nvl\Translatable\Contracts\TranslatableModel
 public function getAllTranslations(): Illuminate\Database\Eloquent\Collection
 @return Collection<int, Model>
 resolved @return Illuminate\Database\Eloquent\Collection<int, Illuminate\Database\Eloquent\Model>
@@ -420,16 +393,7 @@ public function getTranslatedAttributes(?string $locale=null): array
 public function getTranslation(?string $locale=null, bool $withFallback=true): ?Illuminate\Database\Eloquent\Model
 public function hasTranslation(?string $locale=null): bool
 public function isTranslatableAttribute(string $key): bool
-public function newQueryForRestoration(mixed $ids): Illuminate\Database\Eloquent\Builder
-@param (int | string | array<array-key, (int | string)>) $ids
-@return Builder<static>
-resolved @return Illuminate\Database\Eloquent\Builder<Nvl\Seo\Models\SeoProfile>
-public static function ownershipDefinition(): Nvl\Support\Ownership\ValueObjects\OwnershipDefinition
-public function refresh(): static
-public function refreshForUpdate(): static
 public function resolveTranslation(string $field, ?string $locale=null): Nvl\Translatable\TranslationResolution
-public function save(array $options=[]): bool
-@param array<string, mixed> $options
 public function scopeActive(Illuminate\Database\Eloquent\Builder $query): void
 @param Builder<static> $query
 resolved @param Illuminate\Database\Eloquent\Builder<Nvl\Seo\Models\SeoProfile> $query
@@ -531,27 +495,12 @@ resolved @property Carbon\Carbon $updated_at
 ## Nvl\Seo\Models\SeoProfileTranslation
 
 ```text
-final class Nvl\Seo\Models\SeoProfileTranslation extends Illuminate\Database\Eloquent\Model implements Nvl\Support\Ownership\Contracts\Ownable
-public const string TENANT_RESOURCE="seo.translations"
-public function delete(): mixed
-@return ($this is Pivot ? (bool | int | null) : (bool | null))
-resolved @return ($this is Illuminate\Database\Eloquent\Relations\Pivot ? (bool | int | null) : (bool | null))
-public function fresh(mixed $with=[]): ?static
-@param (array<array-key, mixed> | string) $with
+final class Nvl\Seo\Models\SeoProfileTranslation extends Illuminate\Database\Eloquent\Model
 public function getConnectionName(): ?string
 public function getTable(): string
-public function newQueryForRestoration(mixed $ids): Illuminate\Database\Eloquent\Builder
-@param (int | string | array<array-key, (int | string)>) $ids
-@return Builder<static>
-resolved @return Illuminate\Database\Eloquent\Builder<Nvl\Seo\Models\SeoProfileTranslation>
-public static function ownershipDefinition(): Nvl\Support\Ownership\ValueObjects\OwnershipDefinition
 public function profile(): Illuminate\Database\Eloquent\Relations\BelongsTo
 @return BelongsTo<SeoProfile, $this>
 resolved @return Illuminate\Database\Eloquent\Relations\BelongsTo<Nvl\Seo\Models\SeoProfile, $this>
-public function refresh(): static
-public function refreshForUpdate(): static
-public function save(array $options=[]): bool
-@param array<string, mixed> $options
 @property (string | null) $author
 @property (string | null) $canonical_url
 @property Carbon $created_at
@@ -587,24 +536,9 @@ resolved @property Carbon\Carbon $updated_at
 ## Nvl\Seo\Models\SeoRedirect
 
 ```text
-class Nvl\Seo\Models\SeoRedirect extends Illuminate\Database\Eloquent\Model implements Nvl\Support\Ownership\Contracts\Ownable
-public const string TENANT_RESOURCE="seo.redirects"
-public function delete(): mixed
-@return ($this is Pivot ? (bool | int | null) : (bool | null))
-resolved @return ($this is Illuminate\Database\Eloquent\Relations\Pivot ? (bool | int | null) : (bool | null))
-public function fresh(mixed $with=[]): ?static
-@param (array<array-key, mixed> | string) $with
+class Nvl\Seo\Models\SeoRedirect extends Illuminate\Database\Eloquent\Model
 public function getConnectionName(): ?string
 public function getTable(): string
-public function newQueryForRestoration(mixed $ids): Illuminate\Database\Eloquent\Builder
-@param (int | string | array<array-key, (int | string)>) $ids
-@return Builder<static>
-resolved @return Illuminate\Database\Eloquent\Builder<Nvl\Seo\Models\SeoRedirect>
-public static function ownershipDefinition(): Nvl\Support\Ownership\ValueObjects\OwnershipDefinition
-public function refresh(): static
-public function refreshForUpdate(): static
-public function save(array $options=[]): bool
-@param array<string, mixed> $options
 public static function sourceHash(string $scope, ?string $locale, string $source): string
 public static function sourceHashForPartition(string $tenantId, string $scope, ?string $locale, string $source): string
 @property (Carbon | null) $deleted_at
@@ -671,7 +605,7 @@ resolved @return class-string<Nvl\Seo\Models\SeoRedirect>
 
 ```text
 final class Nvl\Seo\Services\SeoOwnerRegistry
-public function __construct(Illuminate\Contracts\Config\Repository $configuration, Nvl\Support\Ownership\Contracts\OwnershipBoundary $tenancy, Nvl\Support\OwnerRegistry $identities, Nvl\Support\Ownership\Services\OwnershipResourceRegistry $ownershipResources): mixed
+public function __construct(Illuminate\Contracts\Config\Repository $configuration, Nvl\Support\OwnerRegistry $identities): mixed
 public function aliasFor(Illuminate\Database\Eloquent\Model $model): string
 public function aliasForMorphType(string $morphType): string
 public function configured(): array
@@ -706,7 +640,7 @@ resolved @param array{isIndexable?: bool, isFollowable?: bool, maxSnippet?: (int
 
 ```text
 final readonly class Nvl\Seo\Services\SeoReader
-public function __construct(Nvl\Seo\Contracts\SeoAuthorization $authorization, Nvl\Seo\Services\SeoOwnerRegistry $owners, Nvl\Translatable\Services\ContentLocale $contentLocale, Nvl\Seo\Contracts\SeoImageResolver $images, Nvl\Seo\Services\AbsoluteUrl $urls, Nvl\Seo\Services\StructuredDataResolver $structuredData, Illuminate\Contracts\Config\Repository $configuration, Nvl\Support\Ownership\Contracts\OwnershipBoundary $tenancy, Nvl\Support\Contracts\LocaleCatalog $locales, Nvl\Support\Ownership\Services\OwnershipResourceRegistry $ownershipResources): mixed
+public function __construct(Nvl\Seo\Contracts\SeoAuthorization $authorization, Nvl\Seo\Services\SeoOwnerRegistry $owners, Nvl\Translatable\Services\ContentLocale $contentLocale, Nvl\Seo\Contracts\SeoImageResolver $images, Nvl\Seo\Services\AbsoluteUrl $urls, Nvl\Seo\Services\StructuredDataResolver $structuredData, Illuminate\Contracts\Config\Repository $configuration, Nvl\Support\Contracts\LocaleCatalog $locales): mixed
 public function forOwner(Illuminate\Contracts\Auth\Authenticatable|Nvl\Support\Enums\SystemActor $actor, Illuminate\Database\Eloquent\Model $owner, ?string $scope=null): ?Nvl\Seo\Models\SeoProfile
 public function forOwners(Illuminate\Contracts\Auth\Authenticatable|Nvl\Support\Enums\SystemActor $actor, iterable $owners, ?string $scope=null): array
 @param iterable<array-key, Model> $owners

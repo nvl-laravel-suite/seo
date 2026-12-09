@@ -6,6 +6,7 @@ namespace Nvl\Seo\Tests\Feature;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use InvalidArgumentException;
 use Nvl\Seo\Models\SeoProfile;
 use Nvl\Seo\Models\SeoProfileTranslation;
 use Nvl\Seo\Models\SeoRedirect;
@@ -18,7 +19,6 @@ use Nvl\Seo\Tests\Fixtures\CustomSeoProfile;
 use Nvl\Seo\Tests\Fixtures\CustomSeoRedirect;
 use Nvl\Seo\Tests\Fixtures\TestSeoOwner;
 use Nvl\Support\Enums\SystemActor;
-use Nvl\Support\Ownership\Exceptions\OwnershipConfigurationInvalid;
 use RuntimeException;
 
 trait ConfiguresSeoModelEnvironment
@@ -92,7 +92,7 @@ it('profile translation and redirect writes roll back on their actual source', f
 
 it('profile replacement cannot leave fixed translation storage', function (): void {
     $this->profileModel = ForeignProfileConnection::class;
-    $this->expectException(OwnershipConfigurationInvalid::class);
+    $this->expectException(InvalidArgumentException::class);
     $this->expectExceptionMessage('package-configured table and connection');
     $morphMap = Relation::morphMap();
     Relation::morphMap([], false);
@@ -106,7 +106,7 @@ it('profile replacement cannot leave fixed translation storage', function (): vo
 
 it('redirect replacement must preserve required casts on first use of the model registry', function (): void {
     $this->redirectModel = UnsafeRedirectCasts::class;
-    $this->expectException(OwnershipConfigurationInvalid::class);
+    $this->expectException(InvalidArgumentException::class);
     $this->expectExceptionMessage('required package casts');
     $morphMap = Relation::morphMap();
     Relation::morphMap([], false);

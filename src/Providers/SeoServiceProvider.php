@@ -7,7 +7,6 @@ namespace Nvl\Seo\Providers;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
-use Nvl\Ownership\Services\OwnershipAdoptionRegistry;
 use Nvl\Seo\Adoption\SeoSchemaAdoptionAdapter;
 use Nvl\Seo\Console\Commands\ClearSeoSitemapCommand;
 use Nvl\Seo\Console\Commands\PruneSeoRedirectsCommand;
@@ -17,8 +16,6 @@ use Nvl\Seo\Contracts\SeoAuthorization;
 use Nvl\Seo\Contracts\SeoImageResolver;
 use Nvl\Seo\Contracts\SitemapArtifactStore;
 use Nvl\Seo\Contracts\StructuredDataProvider;
-use Nvl\Seo\Ownership\SeoAdoptionAdapter;
-use Nvl\Seo\Ownership\SeoResourceRegistrar as OwnershipSeoResourceRegistrar;
 use Nvl\Seo\Services\ConfiguredSeoAuthorization;
 use Nvl\Seo\Services\DirectSeoImageResolver;
 use Nvl\Seo\Services\EloquentSeoSitemapSource;
@@ -31,8 +28,6 @@ use Nvl\Seo\Services\StructuredDataRegistry;
 use Nvl\Support\Adoption\AdoptionRegistry;
 use Nvl\Support\Doctor\PackageDoctorContributor;
 use Nvl\Support\Globals\GlobalNames;
-use Nvl\Support\Ownership\Contracts\OwnershipIntegratedProvider;
-use Nvl\Support\Ownership\Services\OwnershipResourceRegistry;
 use Nvl\Support\Providers\SupportServiceProvider;
 use Nvl\Support\Traits\MergesPackageConfiguration;
 use Nvl\Support\Traits\RegistersNamespacedResources;
@@ -41,7 +36,7 @@ use Nvl\Translatable\Services\TranslationResourceRegistry;
 /**
  * Registers the localized SEO runtime and its optional public routes.
  */
-final class SeoServiceProvider extends ServiceProvider implements OwnershipIntegratedProvider
+final class SeoServiceProvider extends ServiceProvider
 {
     use MergesPackageConfiguration;
     use RegistersNamespacedResources;
@@ -97,11 +92,7 @@ final class SeoServiceProvider extends ServiceProvider implements OwnershipInteg
         SitemapRegistry $sitemaps,
         StructuredDataRegistry $structuredData,
     ): void {
-        (new OwnershipSeoResourceRegistrar)->register($this->app->make(OwnershipResourceRegistry::class));
         $this->app->make(AdoptionRegistry::class)->register('seo', SeoSchemaAdoptionAdapter::class);
-        if ($this->app->bound(OwnershipAdoptionRegistry::class)) {
-            $this->app->make(OwnershipAdoptionRegistry::class)->register('seo', SeoAdoptionAdapter::class);
-        }
 
         $this->publishes([
             __DIR__.'/../../resources/boost/skills' => base_path('.agents/skills'),

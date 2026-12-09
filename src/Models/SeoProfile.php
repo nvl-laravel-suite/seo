@@ -15,13 +15,10 @@ use LogicException;
 use Nvl\Seo\Database\Factories\SeoProfileFactory;
 use Nvl\Seo\Definitions\Tables\SeoTables;
 use Nvl\Seo\Enums\SitemapChangeFrequency;
-use Nvl\Seo\Models\Concerns\GuardsSeoOwnership;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\ExactSeoOwnerText;
 use Nvl\Seo\Support\SeoModelIdentifier;
 use Nvl\Seo\Support\SeoScope;
 use Nvl\Support\Config\PackageStorage;
-use Nvl\Support\Ownership\Contracts\Ownable;
 use Nvl\Translatable\Contracts\TranslatableModel;
 use Nvl\Translatable\Enums\TranslationMutationPolicy;
 use Nvl\Translatable\RelatedTranslationDefinition;
@@ -55,17 +52,13 @@ use Nvl\Translatable\Translatable;
  *
  * @api
  */
-class SeoProfile extends Model implements Ownable, TranslatableModel
+class SeoProfile extends Model implements TranslatableModel
 {
-    use GuardsSeoOwnership;
-
     /** @use HasFactory<SeoProfileFactory> */
     use HasFactory;
 
     use HasUuids;
     use Translatable;
-
-    public const string TENANT_RESOURCE = 'seo.profiles';
 
     protected $table = SeoTables::Profiles;
 
@@ -168,7 +161,6 @@ class SeoProfile extends Model implements Ownable, TranslatableModel
                 'metadata',
             ],
             mutationPolicy: TranslationMutationPolicy::OwningServiceOnly,
-            ownershipResource: SeoOwnership::declared() ? self::TENANT_RESOURCE : null,
         );
     }
 

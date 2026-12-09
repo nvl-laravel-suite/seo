@@ -15,13 +15,9 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use InvalidArgumentException;
 use Nvl\Seo\Contracts\SeoAuthorization;
 use Nvl\Seo\Exceptions\InvalidSeoMutationException;
-use Nvl\Seo\Ownership\SeoOwnership;
 use Nvl\Seo\Support\SeoModelIdentifier;
 use Nvl\Support\Enums\SystemActor;
 use Nvl\Support\OwnerRegistry;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
-use Nvl\Support\Ownership\Services\OwnershipResourceRegistry;
-use Nvl\Support\Ownership\ValueObjects\OwnershipResourceDefinition;
 
 /**
  * Resolves explicitly registered owner aliases for HTTP and import boundaries.
@@ -43,26 +39,16 @@ final class SeoOwnerRegistry
      */
     private ?array $morphAliases = null;
 
-    /**
-     * Owner declarations and resource graph for which unowned host compatibility was last verified.
-     *
-     * @var array{mixed, array<string, string>, array<string, OwnershipResourceDefinition>}|null
-     */
-    private ?array $verifiedUnownedHosts = null;
-
-    /** Create the capability registry against the shared identity and tenancy boundaries. */
+    /** Create the capability registry against the shared identity boundary. */
     public function __construct(
         private readonly Repository $configuration,
-        private readonly OwnershipBoundary $tenancy,
         private readonly OwnerRegistry $identities,
-        private readonly OwnershipResourceRegistry $ownershipResources,
     ) {}
 
     /** Register one code-owned owner declaration without mutating cached configuration. */
     public function register(string $alias, string $model): void
     {
         $modelClass = $this->identities->reference($model, "seo.owners.{$alias}", $alias);
-        SeoOwnership::assertCompatibleHost($modelClass);
         $existingReference = $this->registered[$alias] ?? null;
         if ($existingReference !== null
             && $this->identities->reference($existingReference, "seo.owners.{$alias}", $alias) !== $modelClass) {
@@ -71,25 +57,6 @@ final class SeoOwnerRegistry
         $this->registered[$alias] = $model;
         $this->owners = null;
         $this->morphAliases = null;
-    }
-
-    /**
-     * Reject natively owned hosts of an unowned SEO graph, once per owner declaration set and resource graph.
-     *
-     * @internal
-     *
-     * @param  bool  $remember  False while providers are still booting and declarations can change.
-     */
-    public function assertUnownedHostsCompatible(bool $remember): void
-    {
-        $state = [$this->configuration->get('nvl-seo.owners', []), $this->registered, $this->ownershipResources->all()];
-        if ($this->verifiedUnownedHosts === $state) {
-            return;
-        }
-        foreach ($this->configured() as $class) {
-            SeoOwnership::assertCompatibleHost($class, false);
-        }
-        $this->verifiedUnownedHosts = $remember ? $state : null;
     }
 
     /**
@@ -125,10 +92,6 @@ final class SeoOwnerRegistry
         $model = in_array(HasUniqueStringIds::class, class_uses_recursive($modelClass), true)
             ? $prototype->resolveRouteBindingQuery($query, $id, $prototype->getKeyName())->firstOrFail()
             : $query->findOrFail($id);
-        if (SeoOwnership::active()) {
-            $resource = $this->ownershipResources->forModel($model);
-            $this->tenancy->assertRecord($model, $resource->key);
-        }
 
         return $model;
     }
@@ -156,7 +119,7 @@ final class SeoOwnerRegistry
     }
 
     /**
-     * Admit canonical owners through this registry's existing ownership dependencies.
+     * Admit canonical owners through the read-admission pipeline.
      *
      * @internal
      *
@@ -165,10 +128,7 @@ final class SeoOwnerRegistry
      */
     public function admitForRead(iterable $owners, string $scope, SeoAuthorization $authorization, Authenticatable|SystemActor $actor): array
     {
-        return (new SeoOwnerReadAdmission(
-            $this->tenancy,
-            $this->ownershipResources,
-        ))->admit($owners, $scope, $this, $authorization, $actor);
+        return (new SeoOwnerReadAdmission)->admit($owners, $scope, $this, $authorization, $actor);
     }
 
     /**
