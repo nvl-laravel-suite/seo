@@ -53,8 +53,8 @@ locked source/scope/locale. Public resolution grants no management authority.
 ## Model identity and optional adapters
 
 Configure `nvl-seo.models.profile` and `.redirect` before provider boot with concrete
-native subclasses. Keep UUIDs, native required casts, query/persistence hooks and
-ownership declaration; preserve effective table/connection for fixed translations
+native subclasses. Keep UUIDs, native required casts and query/persistence hooks;
+preserve effective table/connection for fixed translations
 and redirect lock records. The selection is immutable for the application lifetime.
 Existing morph aliases remain readable. Add attributes with host migrations.
 `SeoProfileTranslation` and technical lock records are not replaceable roots.
@@ -62,7 +62,6 @@ Existing morph aliases remain readable. Add attributes with host migrations.
 SEO has no required Media or Content runtime. Direct URLs work with the native
 image resolver. Choose actual image, structured-data and sitemap adapters for
 optional sources; do not invent a global Media/Content integration switch.
-Owned image/sitemap adapters must implement their ownership-safe capability.
 
 ## Transactions, artifacts and checks
 

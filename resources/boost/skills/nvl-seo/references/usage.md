@@ -62,7 +62,7 @@ owner, rejects a `$scope` other than the profile's own, and returns defaults for
 
 Profile keys: `isIndexable`, `isFollowable`, `maxSnippet`, `maxImagePreview`,
 `maxVideoPreview`, `sitemapIncluded`, `sitemapPriority`, `sitemapChangeFrequency`,
-`metadata`, `translations`, `expected_revision` (an integer or numeric string, always enforced). Ownership, status and actor are
+`metadata`, `translations`, `expected_revision` (an integer or numeric string, always enforced). Status and actor are
 not editable payload fields. Use dedicated archive/delete operations for lifecycle.
 
 Translation keys include `path`, `title`, `description`, `robots`, `prependSiteTitle`,
@@ -134,8 +134,7 @@ inbound redirect with its intended target to flatten it again.
 `resolve` returns `id`, `source`, `target`, `statusCode` or null and may record hits.
 Hit recording is synchronous and enabled by default through `nvl-seo.redirects.record_hits`. Disable it for high-volume/read-only resolution when the host owns external analytics; every successful recorded hit writes to the redirect row.
 The consumer owns redirect middleware, response status/headers and query handling.
-Pruning retains tombstones until the requested retention and cannot run under
-public owner/site admission.
+Pruning retains tombstones until the requested retention.
 
 ## Sitemap, robots, isolation and model extensions
 

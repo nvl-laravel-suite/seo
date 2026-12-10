@@ -4,13 +4,15 @@
         "nvl-seo": {
             "common": [
                 "authorization.ability",
+                "connection",
                 "migrations.enabled",
                 "models.profile",
                 "models.redirect",
                 "owners",
                 "redirects.enabled",
                 "routes.sitemap_chunk_path",
-                "routes.sitemap_path"
+                "routes.sitemap_path",
+                "tables"
             ],
             "advanced": [
                 "defaults.description",

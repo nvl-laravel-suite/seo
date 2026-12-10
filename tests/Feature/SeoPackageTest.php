@@ -508,6 +508,54 @@ it('authorizes cleanup against the canonical soft-deleted owner', function (): v
         ->and(DB::table(SeoTables::I18n)->where('seo_profile_id', $profile->id)->count())->toBe(0);
 });
 
+it('authorizes archive and delete with a null owner when the owner was hard-deleted out-of-band but refuses scoped-out live owners', function (): void {
+    $owner = seoOwner('Orphaned owner');
+    $profile = app(SeoProfiles::class)->sync(SystemActor::Background, $owner, seoPayload());
+    DB::table($owner->getTable())->where('id', $owner->getKey())->delete();
+
+    $seen = [];
+    app()->instance(SeoAuthorization::class, new class($seen) implements SeoAuthorization
+    {
+        /** @param  list<SeoAuthorizationContext>  $seen */
+        public function __construct(private array &$seen) {}
+
+        public function authorize(SeoAuthorizationContext $context): void
+        {
+            $this->seen[] = $context;
+        }
+    });
+
+    $archived = app(SeoProfiles::class)->archive(SystemActor::Background, $profile, true, $profile->revision);
+    expect($archived->status)->toBe('archived')
+        ->and(app(SeoProfiles::class)->delete(SystemActor::Background, $archived, $archived->revision))->toBeTrue()
+        ->and($seen)->toHaveCount(2)
+        ->and($seen[0]->ability)->toBe(SeoAbility::Archive)
+        ->and($seen[0]->owner)->toBeNull()
+        ->and($seen[1]->ability)->toBe(SeoAbility::Delete)
+        ->and($seen[1]->owner)->toBeNull()
+        ->and(SeoProfile::query()->find($profile->id))->toBeNull();
+
+    $integerOwner = TestIntegerSeoOwner::query()->create(['name' => 'Integer owner']);
+    $integerProfile = app(SeoProfiles::class)->sync(SystemActor::Background, $integerOwner, seoPayload());
+    $integerOwner->delete();
+    expect(app(SeoProfiles::class)->delete(SystemActor::Background, $integerProfile, $integerProfile->revision))->toBeTrue();
+
+    $hiddenOwner = seoOwner('Hidden owner');
+    $hiddenProfile = app(SeoProfiles::class)->sync(SystemActor::Background, $hiddenOwner, seoPayload());
+    $originalScopes = TestSeoOwner::getAllGlobalScopes();
+    try {
+        TestSeoOwner::addGlobalScope('hide-owner', static function (Builder $query): void {
+            $query->where('name', '!=', 'Hidden owner');
+        });
+        expect(fn () => app(SeoProfiles::class)->archive(SystemActor::Background, $hiddenProfile, true, $hiddenProfile->revision))
+            ->toThrow(ModelNotFoundException::class)
+            ->and(fn () => app(SeoProfiles::class)->delete(SystemActor::Background, $hiddenProfile, $hiddenProfile->revision))
+            ->toThrow(ModelNotFoundException::class);
+    } finally {
+        TestSeoOwner::setAllGlobalScopes($originalScopes);
+    }
+});
+
 it('rejects stale profile writes and excludes archived profiles from runtime resolution', function (): void {
     $owner = seoOwner();
     $action = app(SeoProfiles::class);

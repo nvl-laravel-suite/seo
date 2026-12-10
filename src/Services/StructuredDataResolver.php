@@ -43,7 +43,7 @@ final readonly class StructuredDataResolver
 
         if (! is_string($mode) || ! in_array($mode, ['persisted', 'generated', 'merge'], true)) {
             throw new InvalidArgumentException(
-                'seo.structured_data.mode must be persisted, generated, or merge.',
+                'nvl-seo.structured_data.mode must be persisted, generated, or merge.',
             );
         }
 

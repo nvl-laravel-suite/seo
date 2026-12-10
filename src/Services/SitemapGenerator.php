@@ -255,7 +255,7 @@ final readonly class SitemapGenerator
 
         if ($chunk > 1 && ! (bool) config('nvl-seo.sitemap.index_enabled', true)) {
             throw new LogicException(
-                'The sitemap requires an index, but seo.sitemap.index_enabled is false.',
+                'The sitemap requires an index, but nvl-seo.sitemap.index_enabled is false.',
             );
         }
 

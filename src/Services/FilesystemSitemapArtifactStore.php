@@ -103,7 +103,7 @@ final readonly class FilesystemSitemapArtifactStore implements SitemapArtifactSt
         if (! is_string($directory)
             || preg_match('#^[A-Za-z0-9][A-Za-z0-9/_-]*$#', $directory) !== 1
             || str_contains($directory, '..')) {
-            throw new LogicException('seo.sitemap.directory must be a safe relative filesystem path.');
+            throw new LogicException('nvl-seo.sitemap.directory must be a safe relative filesystem path.');
         }
 
         return trim($directory, '/');

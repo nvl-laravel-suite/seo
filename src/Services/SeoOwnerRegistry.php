@@ -48,10 +48,10 @@ final class SeoOwnerRegistry
     /** Register one code-owned owner declaration without mutating cached configuration. */
     public function register(string $alias, string $model): void
     {
-        $modelClass = $this->identities->reference($model, "seo.owners.{$alias}", $alias);
+        $modelClass = $this->identities->reference($model, "nvl-seo.owners.{$alias}", $alias);
         $existingReference = $this->registered[$alias] ?? null;
         if ($existingReference !== null
-            && $this->identities->reference($existingReference, "seo.owners.{$alias}", $alias) !== $modelClass) {
+            && $this->identities->reference($existingReference, "nvl-seo.owners.{$alias}", $alias) !== $modelClass) {
             throw new InvalidArgumentException("SEO owner alias [{$alias}] is already registered.");
         }
         $this->registered[$alias] = $model;
@@ -213,7 +213,7 @@ final class SeoOwnerRegistry
         $configured = $this->configuration->get('nvl-seo.owners', []);
 
         if (! is_array($configured)) {
-            throw new InvalidArgumentException('seo.owners must be an alias-to-model map.');
+            throw new InvalidArgumentException('nvl-seo.owners must be an alias-to-model map.');
         }
 
         $configured = [...$configured, ...$this->registered];
@@ -228,11 +228,11 @@ final class SeoOwnerRegistry
                 || (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*$/D', $alias) !== 1 && ! is_a($alias, Model::class, true))
                 || ! is_string($modelClass)) {
                 throw new InvalidArgumentException(
-                    'Every seo.owners entry must use a safe alias and an Eloquent model class.',
+                    'Every nvl-seo.owners entry must use a safe alias and an Eloquent model class.',
                 );
             }
 
-            $modelClass = $this->identities->reference($modelClass, "seo.owners.{$alias}", $alias);
+            $modelClass = $this->identities->reference($modelClass, "nvl-seo.owners.{$alias}", $alias);
             $owners[$alias] = $modelClass;
             $morphType = (new $modelClass)->getMorphClass();
 

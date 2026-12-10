@@ -8,7 +8,7 @@ Authorization contexts reload canonical persisted actors before host policy eval
 
 ## Model replacement
 
-Configure `nvl-seo.models.profile` and `nvl-seo.models.redirect` before provider boot with concrete subclasses of `Nvl\Seo\Models\SeoProfile` and `Nvl\Seo\Models\SeoRedirect`. Native services, owner/profile and translation/profile relations, route/sitemap queries, factories and Ownership adoption use the selected roots. Existing morph aliases remain readable; both selections are immutable for the application lifetime. Subclasses may add attributes, casts, accessors and relations while retaining UUID identity, required casts, query/persistence hooks and the native ownership declaration. Native invariant listeners are final; use an observer or bootable trait for additional listeners. Tables and connections remain package-configured, and a selected root must match its native effective storage so fixed translations and technical lock records share its transaction source. Added columns require host migrations. `SeoProfileTranslation` and technical records are not replaceable.
+Configure `nvl-seo.models.profile` and `nvl-seo.models.redirect` before provider boot with concrete subclasses of `Nvl\Seo\Models\SeoProfile` and `Nvl\Seo\Models\SeoRedirect`. Native services, owner/profile and translation/profile relations, route/sitemap queries and factories use the selected roots. Existing morph aliases remain readable; both selections are immutable for the application lifetime. Subclasses may add attributes, casts, accessors and relations while retaining UUID identity, required casts and query/persistence hooks. Native invariant listeners are final; use an observer or bootable trait for additional listeners. Tables and connections remain package-configured, and a selected root must match its native effective storage so fixed translations and technical lock records share its transaction source. Added columns require host migrations. `SeoProfileTranslation` and technical records are not replaceable.
 
 ## Native services
 
@@ -28,11 +28,11 @@ $head = app(SeoHeadRenderer::class)->render($owner, $actor, locale: 'en');
 
 Services use native models, enums and documented arrays. Consumers project model fields and assemble editor interfaces. Bind host authorization and reference/image adapters. A background or public identity does not implicitly grant access.
 
-Resolution reloads canonical registered owners and native profiles from their configured storage before authorization, image or structured-data providers run, including without Ownership. Dirty attributes and loaded relations cannot replace persisted facts; changed identity, table or connection is rejected. A stale in-memory active profile cannot resurrect persisted inactive metadata.
+Resolution reloads canonical registered owners and native profiles from their configured storage before authorization, image or structured-data providers run. Dirty attributes and loaded relations cannot replace persisted facts; changed identity, table or connection is rejected. A stale in-memory active profile cannot resurrect persisted inactive metadata.
 
-SEO works unowned without Auth or the deprecated Tenancy bridge. Native ownership is explicit: register the host resources, configure owner-resource keys, adopt populated storage and supply admitted contexts. Preserve profile/locale parent identity and owner-local path/redirect constraints.
+SEO works standalone without Auth. Preserve profile/locale parent identity and path/redirect constraints.
 
-Enable optional Content or Media integration explicitly and retain its authorization boundary. Private preview and private image references need the corresponding actor policy; public output must honor publication, locale, ownership and URL policy.
+Enable optional Content or Media integration explicitly and retain its authorization boundary. Private preview and private image references need the corresponding actor policy; public output must honor publication, locale and URL policy.
 
 The package registers no HTTP routes or redirect middleware. Consumer endpoints serve generated artifacts, apply cache headers and turn resolved redirect facts into responses. Do not bypass service visibility checks by querying private profiles for a public response.
 
@@ -52,6 +52,6 @@ The built-in source lists active, indexable, sitemap-included profiles per local
 
 Migrate an empty native SEO target scope and keep the legacy `seo` / `seo_i18n` source quiescent. `SeoSchemaAdopter::plan($actor, $source)` accepts `connection`, `scope`, and `owner_aliases`, a map from legacy morph types to registered SEO owner aliases. It checks schema, canonical owners, normalized route conflicts and existing staged rows. The adopter preserves profile and translation UUIDs and timestamps, maps `seo_id` to the native parent, and carries `additional_data` into translation metadata.
 
-Pass the reviewed `fingerprint` and the same source options to `apply()`. Retry with the same fingerprint after interruption. Call `verify()` before switching the host integration. Stage into standalone unowned storage before the separate native Ownership adoption process where applicable.
+Pass the reviewed `fingerprint` and the same source options to `apply()`. Retry with the same fingerprint after interruption. Call `verify()` before switching the host integration.
 
 New adoptions should run through `php artisan nvl:adopt seo plan|apply|verify|activate <manifest.json>` with the same options as a JSON manifest. Each batch commits legacy profiles with their translations and is checkpointed; activate after verify passes. See [UPGRADING](UPGRADING.md).

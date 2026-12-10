@@ -6,6 +6,9 @@ namespace Nvl\Seo\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -246,7 +249,7 @@ final readonly class SeoProfiles
             $profile = SeoModelRegistry::profiles()
                 ->lockForUpdate()
                 ->findOrFail($profileId);
-            $this->authorization->authorize(new SeoAuthorizationContext(actor: $actor, ability: SeoAbility::Archive, profile: $profile, owner: $profile->seoable()->withTrashed()->firstOrFail(), scope: $profile->scope));
+            $this->authorization->authorize(new SeoAuthorizationContext(actor: $actor, ability: SeoAbility::Archive, profile: $profile, owner: $this->resolveProfileOwner($profile), scope: $profile->scope));
 
             if ($profile->revision !== $expectedRevision) {
                 throw StaleSeoProfileException::forProfile($profile->id);
@@ -271,7 +274,7 @@ final readonly class SeoProfiles
             $profile = SeoModelRegistry::profiles()
                 ->lockForUpdate()
                 ->findOrFail($profileId);
-            $this->authorization->authorize(new SeoAuthorizationContext(actor: $actor, ability: SeoAbility::Delete, profile: $profile, owner: $profile->seoable()->withTrashed()->firstOrFail(), scope: $profile->scope));
+            $this->authorization->authorize(new SeoAuthorizationContext(actor: $actor, ability: SeoAbility::Delete, profile: $profile, owner: $this->resolveProfileOwner($profile), scope: $profile->scope));
 
             if ($expectedRevision !== null && $profile->revision !== $expectedRevision) {
                 throw StaleSeoProfileException::forProfile($profile->id);
@@ -287,6 +290,27 @@ final readonly class SeoProfiles
 
             return $deleted;
         });
+    }
+
+    /**
+     * Resolve the profile's owner (including soft-deleted owners) while permitting null only when hard-deleted out-of-band.
+     */
+    private function resolveProfileOwner(SeoProfile $profile): ?Model
+    {
+        $relation = $profile->seoable();
+        $related = $relation->getRelated();
+        if (in_array(SoftDeletes::class, class_uses_recursive($related), true)) {
+            $relation->withoutGlobalScope(SoftDeletingScope::class);
+        }
+        $owner = $relation->first();
+        if ($owner instanceof Model) {
+            return $owner;
+        }
+        if ($profile->seoable()->withoutGlobalScopes()->exists()) {
+            throw (new ModelNotFoundException)->setModel($related::class, [$profile->seoable_id]);
+        }
+
+        return null;
     }
 
     /** @return array{processed:int,nextCursor:string|null} */

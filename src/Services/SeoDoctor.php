@@ -360,7 +360,7 @@ final readonly class SeoDoctor
             'passed' => $healthy,
             'message' => $healthy
                 ? 'The SEO base URL is an absolute HTTP(S) URL without query or fragment.'
-                : 'seo.site.base_url must be an absolute HTTP(S) URL without query or fragment.',
+                : 'nvl-seo.site.base_url must be an absolute HTTP(S) URL without query or fragment.',
         ];
     }
 

@@ -6,6 +6,8 @@ use Nvl\Seo\Models\SeoRedirect;
 
 return [
     'models' => ['profile' => SeoProfile::class, 'redirect' => SeoRedirect::class],
+    'connection' => null,
+    'tables' => [],
     /*
     | Public paths where the host serves the generated sitemap artifacts. The
     | package registers no routes; these paths build sitemap index links, the

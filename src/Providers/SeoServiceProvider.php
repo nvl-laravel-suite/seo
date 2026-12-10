@@ -34,7 +34,7 @@ use Nvl\Support\Traits\RegistersNamespacedResources;
 use Nvl\Translatable\Services\TranslationResourceRegistry;
 
 /**
- * Registers the localized SEO runtime and its optional public routes.
+ * Registers the localized SEO runtime.
  */
 final class SeoServiceProvider extends ServiceProvider
 {
@@ -55,11 +55,11 @@ final class SeoServiceProvider extends ServiceProvider
 
         if (! is_string($imageResolver)) {
             throw new InvalidArgumentException(
-                'seo.image_resolver must implement SeoImageResolver.',
+                'nvl-seo.image_resolver must implement SeoImageResolver.',
             );
         }
         if (! is_a($imageResolver, SeoImageResolver::class, true)) {
-            throw new InvalidArgumentException('seo.image_resolver must implement SeoImageResolver.');
+            throw new InvalidArgumentException('nvl-seo.image_resolver must implement SeoImageResolver.');
         }
 
         $this->app->bindIf(SeoImageResolver::class, $imageResolver);
@@ -71,7 +71,7 @@ final class SeoServiceProvider extends ServiceProvider
         if (! is_string($artifactStore)
             || ! is_a($artifactStore, SitemapArtifactStore::class, true)) {
             throw new InvalidArgumentException(
-                'seo.sitemap.artifact_store must implement SitemapArtifactStore.',
+                'nvl-seo.sitemap.artifact_store must implement SitemapArtifactStore.',
             );
         }
 
@@ -144,7 +144,7 @@ final class SeoServiceProvider extends ServiceProvider
 
         if (! is_array($sources)) {
             throw new InvalidArgumentException(
-                'seo.sitemap.sources must be an array of SitemapSource classes.',
+                'nvl-seo.sitemap.sources must be an array of SitemapSource classes.',
             );
         }
 
@@ -169,7 +169,7 @@ final class SeoServiceProvider extends ServiceProvider
 
         if (! is_array($providers)) {
             throw new InvalidArgumentException(
-                'seo.structured_data.providers must be an array.',
+                'nvl-seo.structured_data.providers must be an array.',
             );
         }
 

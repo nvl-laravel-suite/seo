@@ -10,6 +10,8 @@ use Nvl\Seo\Services\FilesystemSitemapArtifactStore;
 /** Complete runtime defaults; publication sections are declared in ../resources/config/sections.json. */
 return [
     'models' => ['profile' => SeoProfile::class, 'redirect' => SeoRedirect::class],
+    'connection' => null,
+    'tables' => [],
     'site' => [
         'scope' => env('NVL_SEO_SITE_SCOPE', 'default'),
         'name' => env('NVL_SEO_SITE_NAME', env('APP_NAME', 'Laravel')),

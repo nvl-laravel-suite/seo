@@ -24,7 +24,7 @@ final readonly class RobotsGenerator
         $userAgent = SeoConfiguration::string('nvl-seo.robots.user_agent', '*');
 
         if (preg_match('/^(?:\*|[A-Za-z][A-Za-z0-9_-]*)$/D', $userAgent) !== 1) {
-            throw new LogicException('seo.robots.user_agent must be a valid crawler product token.');
+            throw new LogicException('nvl-seo.robots.user_agent must be a valid crawler product token.');
         }
 
         $lines = ['User-agent: '.$userAgent];
@@ -69,7 +69,7 @@ final readonly class RobotsGenerator
     private function pathList(mixed $value, string $key): array
     {
         if (! is_array($value)) {
-            throw new LogicException("seo.robots.{$key} must be an array of paths.");
+            throw new LogicException("nvl-seo.robots.{$key} must be an array of paths.");
         }
 
         $paths = [];
@@ -82,7 +82,7 @@ final readonly class RobotsGenerator
                 || str_contains($path, '#')
                 || preg_match('/[\x00-\x20\x7F]/', $path) === 1) {
                 throw new LogicException(
-                    "Every seo.robots.{$key} value must be a non-empty crawler path without whitespace, controls, or fragment markers.",
+                    "Every nvl-seo.robots.{$key} value must be a non-empty crawler path without whitespace, controls, or fragment markers.",
                 );
             }
 
